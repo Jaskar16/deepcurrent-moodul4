@@ -2,7 +2,7 @@
 // Mounted under /admin after requireAdmin, so every route here needs a logged-in admin,
 // and every POST has already passed the CSRF check in app.js.
 import express from 'express';
-import { expeditionSchema, fieldErrors, CATEGORIES, DIFFICULTIES } from '../validation.js';
+import { validateExpedition, CATEGORIES, DIFFICULTIES } from '../validation.js';
 import { uniqueSlug } from '../lib/slug.js';
 import { registerImageRoutes } from './admin-images.js';
 
@@ -75,15 +75,14 @@ export function expeditionRoutes(db, { images } = {}) {
   });
 
   router.post('/expeditions', (req, res) => {
-    const parsed = expeditionSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
+    const { data, errors } = validateExpedition(req.body ?? {});
+    if (errors) {
       return renderForm(res, 'admin/expedition-new', 422, {
         title: 'Uus ekspeditsioon',
         values: typedValues(req.body),
-        errors: fieldErrors(parsed.error),
+        errors,
       });
     }
-    const data = parsed.data;
     const { lastInsertRowid } = insert.run({ ...data, slug: uniqueSlug(db, data.name) });
     req.session.flash = 'Ekspeditsioon on lisatud. Lisa nüüd pildid.';
     res.redirect(303, `/admin/expeditions/${lastInsertRowid}/edit`);
@@ -111,20 +110,20 @@ export function expeditionRoutes(db, { images } = {}) {
   if (images) registerImageRoutes(router, { images, renderEdit });
 
   router.post('/expeditions/:id', (req, res) => {
-    const parsed = expeditionSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
+    const { data, errors } = validateExpedition(req.body ?? {});
+    if (errors) {
       return renderForm(res, 'admin/expedition-edit', 422, {
         title: `Muuda: ${req.expedition.name}`,
         expedition: req.expedition,
         values: typedValues(req.body),
-        errors: fieldErrors(parsed.error),
+        errors,
         hasImages: Boolean(images),
         altValues: {},
         ...images?.viewLocals(req.expedition.id),
       });
     }
     // The slug stays as it was created, so links to the public page don't break when the name is edited.
-    update.run({ ...parsed.data, id: req.expedition.id });
+    update.run({ ...data, id: req.expedition.id });
     req.session.flash = 'Muudatused on salvestatud.';
     res.redirect(303, `/admin/expeditions/${req.expedition.id}/edit`);
   });
