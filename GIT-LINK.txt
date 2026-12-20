@@ -1,0 +1,5 @@
+DeepCurrent back-end (moodul 4): Git repository
+
+[[TODO: GitHub URL after Jaskar's yes to create the repo]]
+
+Until then the full history is in this folder: git log --graph --oneline --all
