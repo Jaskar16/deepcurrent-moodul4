@@ -56,6 +56,12 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir })
   const images = createImageService({ db, uploadsDir });
   app.use('/admin', adminRouter(db, { images }));
 
+  // Health check for Docker / hosting: 200 when the database answers.
+  const ping = db.prepare('SELECT 1 AS ok');
+  app.get('/healthz', (req, res) => {
+    res.json({ ok: ping.get().ok === 1 });
+  });
+
   app.get('/', (req, res) => {
     res.render('home', { title: 'DeepCurrent' });
   });
