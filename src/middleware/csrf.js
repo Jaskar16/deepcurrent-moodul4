@@ -1,0 +1,18 @@
+// CSRF protection with the synchroniser token pattern (csrf-sync; csurf is deprecated).
+// The token lives in the session; every POST/PUT/PATCH/DELETE must send it back
+// as the hidden form field _csrf (or the x-csrf-token header). Otherwise: 403.
+import { csrfSync } from 'csrf-sync';
+
+const { csrfSynchronisedProtection, generateToken } = csrfSync({
+  getTokenFromRequest: (req) => req.body?._csrf ?? req.headers['x-csrf-token'],
+});
+
+export { generateToken };
+
+export const csrfProtection = csrfSynchronisedProtection;
+
+// Puts the current token into every view as {{csrfToken}}.
+export function csrfLocals(req, res, next) {
+  res.locals.csrfToken = generateToken(req);
+  next();
+}
