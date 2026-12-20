@@ -2,6 +2,7 @@
 // Safe to run twice: expeditions are matched by slug, the admin by e-mail.
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { ROOT, config } from '../src/config.js';
 import { openDb } from '../src/db.js';
@@ -77,10 +78,13 @@ export function seedAdmin(db, email, password) {
   ).run(email, hash);
 }
 
-const db = openDb();
-migrate(db);
-const count = seedExpeditions(db);
-seedAdmin(db, config.adminEmail(), config.adminPassword());
-const images = db.prepare('SELECT COUNT(*) AS n FROM expedition_images').get().n;
-console.log(`Seeded ${count} expeditions, ${images} images and admin ${config.adminEmail()}.`);
-db.close();
+// Runs only as `npm run seed`, so the smoke checks can import the functions above.
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const db = openDb();
+  migrate(db);
+  const count = seedExpeditions(db);
+  seedAdmin(db, config.adminEmail(), config.adminPassword());
+  const images = db.prepare('SELECT COUNT(*) AS n FROM expedition_images').get().n;
+  console.log(`Seeded ${count} expeditions, ${images} images and admin ${config.adminEmail()}.`);
+  db.close();
+}
