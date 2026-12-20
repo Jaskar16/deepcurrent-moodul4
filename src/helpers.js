@@ -1,11 +1,20 @@
 // Handlebars helpers. Output is escaped by Handlebars ({{ }}), so helpers return plain strings.
-const priceFormat = new Intl.NumberFormat('et-EE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-const numberFormat = new Intl.NumberFormat('et-EE');
+const NBSP = '\u00A0';
 const dateFormat = new Intl.DateTimeFormat('et-EE', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
+// "4850" -> "4 850", "12000" -> "12 000" (no-break space), like the site copy.
+// Intl et-EE leaves 4-digit numbers ungrouped ("4850"), so the grouping is done here.
+export function formatNumber(n) {
+  const value = Number(n);
+  if (!Number.isFinite(value)) return '';
+  const sign = value < 0 ? '-' : '';
+  return sign + String(Math.round(Math.abs(value))).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+}
+
 export const helpers = {
-  price: (eur) => priceFormat.format(eur),
-  number: (n) => numberFormat.format(n),
+  // {{number depth_m}} -> "4 850"; {{number depth_m "m"}} -> "4 850 m"; {{price 4900}} -> "4 900 €".
+  number: (n, unit) => formatNumber(n) + (typeof unit === 'string' ? NBSP + unit : ''),
+  price: (eur) => formatNumber(eur) + NBSP + '€',
   date: (iso) => dateFormat.format(new Date(`${iso}T00:00:00Z`)),
   eq: (a, b) => a === b,
   year: () => new Date().getFullYear(),
