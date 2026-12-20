@@ -1,0 +1,18 @@
+<article style="max-width:40rem">
+  <h1>Kustuta ekspeditsioon?</h1>
+  <p><strong>{{expedition.name}}</strong> ({{date expedition.start_date}}–{{date expedition.end_date}})</p>
+  {{#if registrationCount}}
+  <p role="alert" class="form-alert">
+    Seda ekspeditsiooni ei saa kustutada: sellel on {{registrationCount}} registreerimist.
+    Võta ekspeditsioon avalikult lehelt maha (eemalda linnuke „Avaldatud”) või kustuta enne registreerimised.
+  </p>
+  <a href="/admin/expeditions/{{expedition.id}}/edit" role="button" class="secondary">Tagasi muutma</a>
+  {{else}}
+  <p>Kustutatakse ekspeditsioon ja selle {{imageCount}} pilti. Seda ei saa tagasi võtta.</p>
+  <form method="post" action="/admin/expeditions/{{expedition.id}}/delete">
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <button type="submit" class="danger">Jah, kustuta</button>
+    <a href="/admin/expeditions/{{expedition.id}}/edit" role="button" class="secondary outline">Ei, tagasi</a>
+  </form>
+  {{/if}}
+</article>

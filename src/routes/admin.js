@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { loginSchema, fieldErrors } from '../validation.js';
 import { requireAdmin, adminLocals } from '../middleware/auth.js';
 import { generateToken, csrfLocals } from '../middleware/csrf.js';
+import { expeditionRoutes } from './admin-expeditions.js';
 
 // Compared against when the e-mail is unknown, so a wrong e-mail takes as long as a wrong password.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
@@ -89,8 +90,12 @@ export function adminRouter(db) {
 
   router.get('/', (req, res) => {
     const expeditions = listExpeditions.all();
-    res.render('admin/dashboard', { title: 'Ekspeditsioonid', expeditions });
+    const flash = req.session.flash;
+    delete req.session.flash;
+    res.render('admin/dashboard', { title: 'Ekspeditsioonid', expeditions, flash });
   });
+
+  router.use(expeditionRoutes(db));
 
   return router;
 }
