@@ -3,7 +3,7 @@ import express from 'express';
 import { engine } from 'express-handlebars';
 import helmet from 'helmet';
 import path from 'node:path';
-import { ROOT } from './config.js';
+import { ROOT, config } from './config.js';
 import { helpers } from './helpers.js';
 
 export function createApp({ db }) {
@@ -16,8 +16,16 @@ export function createApp({ db }) {
   app.disable('x-powered-by');
 
   // Security headers (CSP, frame-ancestors, nosniff, referrer policy ...). Everything is self-hosted,
-  // so the default CSP ("self" only) fits.
-  app.use(helmet());
+  // so the default CSP ("self" only) fits. HTTPS-only headers are switched on in production only,
+  // so a plain http://localhost demo on a school PC is not forced to https.
+  app.use(
+    helmet({
+      strictTransportSecurity: config.isProduction,
+      contentSecurityPolicy: {
+        directives: { upgradeInsecureRequests: config.isProduction ? [] : null },
+      },
+    })
+  );
 
   app.use(express.static(path.join(ROOT, 'public')));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
