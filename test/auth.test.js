@@ -101,3 +101,9 @@ test('SQL parameters: input with quotes and SQL text is treated as data', async 
   await check(t, 'Injection-shaped e-mail is refused (401/422) and does not log in', [401, 422].includes(r.status) && after.status === 303, `${r.status}, then /admin ${after.status}`);
   await check(t, '...tables still intact', db.prepare('SELECT COUNT(*) AS n FROM expeditions').get().n === 6, 'expeditions = 6');
 });
+
+test('health check answers without a session', async (t) => {
+  const { base } = await startTestApp(t);
+  const r = await client(base).req('/healthz');
+  await check(t, 'GET /healthz -> 200 {"ok":true}, no cookie', r.status === 200 && r.body === '{"ok":true}' && r.setCookie.length === 0, `${r.status} ${r.body}`);
+});
