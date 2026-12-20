@@ -8,8 +8,10 @@ import { helpers } from './helpers.js';
 import { sessionMiddleware } from './middleware/session.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { adminRouter } from './routes/admin.js';
+import { UPLOAD_PATH } from './routes/admin-images.js';
+import { createImageService } from './lib/images.js';
 
-export function createApp({ db, sessionSecret }) {
+export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir }) {
   const app = express();
   app.locals.db = db;
 
@@ -31,6 +33,8 @@ export function createApp({ db, sessionSecret }) {
   );
 
   app.use(express.static(path.join(ROOT, 'public')));
+  // Uploaded expedition images (WebP made by sharp; the folder is git-ignored).
+  app.use('/uploads', express.static(uploadsDir, { index: false }));
   // Pico.css for the admin views, served from the npm package (no CDN).
   app.use('/vendor/pico', express.static(path.join(ROOT, 'node_modules/@picocss/pico/css')));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
@@ -38,9 +42,16 @@ export function createApp({ db, sessionSecret }) {
   if (config.isProduction) app.set('trust proxy', 1); // HTTPS terminates at the host's proxy
   app.use(sessionMiddleware({ secret: sessionSecret, isProduction: config.isProduction }));
   // From here on, every state-changing request needs a valid CSRF token.
-  app.use(csrfProtection);
+  // The one multipart form (image upload) is checked inside its route, right after multer has
+  // read the body. Every other multipart POST still goes through the check here and gets 403.
+  app.use((req, res, next) =>
+    req.method === 'POST' && UPLOAD_PATH.test(req.path) && req.is('multipart/form-data')
+      ? next()
+      : csrfProtection(req, res, next)
+  );
 
-  app.use('/admin', adminRouter(db));
+  const images = createImageService({ db, uploadsDir });
+  app.use('/admin', adminRouter(db, { images }));
 
   app.get('/', (req, res) => {
     res.render('home', { title: 'DeepCurrent' });

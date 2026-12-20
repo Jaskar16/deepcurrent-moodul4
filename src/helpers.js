@@ -20,4 +20,7 @@ export const helpers = {
   // {{concat "/a/" id}} -> "/a/5" (the last argument is Handlebars' options object).
   concat: (...parts) => parts.slice(0, -1).join(''),
   year: () => new Date().getFullYear(),
+  add: (a, b) => Number(a) + Number(b),
+  // Upload slots on the image form: image_1 .. image_3.
+  slots: () => [1, 2, 3],
 };

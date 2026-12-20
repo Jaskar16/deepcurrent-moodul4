@@ -24,7 +24,11 @@ export async function startTestApp(extra = {}) {
   const stop = () => {
     server.close();
     db.close();
-    fs.rmSync(dir, { recursive: true, force: true });
+    try {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch (e) {
+      console.warn(`(could not remove temp folder ${dir}: ${e.code})`);
+    }
   };
   return { db, base, dir, stop };
 }

@@ -4,5 +4,67 @@
 </hgroup>
 {{#if flash}}<p role="status" class="form-ok">{{flash}}</p>{{/if}}
 {{> expedition-form action=(concat "/admin/expeditions/" expedition.id) submitLabel="Salvesta muudatused"}}
+{{#if hasImages}}
+<hr>
+<section id="pildid" aria-labelledby="pildid-title">
+  <h2 id="pildid-title">Pildid ({{images.length}})</h2>
+  <p>Esimene pilt on kaardil ja detaillehe karusellis esimene. Järjekorda muudad nooltega.</p>
+  {{#each images}}
+  <div class="image-row">
+    <img class="thumb" src="{{src}}" srcset="{{srcset}}" sizes="160px" alt="{{alt}}" width="160" height="107" loading="lazy">
+    <form method="post" action="/admin/expeditions/{{../expedition.id}}/images/{{id}}/alt">
+      <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+      <label for="alt-{{id}}">Pildi kirjeldus (alt-tekst)
+        <textarea id="alt-{{id}}" name="alt" rows="2" maxlength="250" required
+          {{#if (lookup ../altErrors id)}}aria-invalid="true" aria-describedby="alt-{{id}}-error"{{/if}}>{{alt}}</textarea>
+      </label>
+      {{#if (lookup ../altErrors id)}}<small id="alt-{{id}}-error" class="field-error">{{lookup ../altErrors id}}</small>{{/if}}
+      <button type="submit" class="secondary outline">Salvesta kirjeldus</button>
+    </form>
+    <div>
+      {{#unless @first}}
+      <form method="post" action="/admin/expeditions/{{../expedition.id}}/images/{{id}}/move">
+        <input type="hidden" name="_csrf" value="{{../csrfToken}}"><input type="hidden" name="direction" value="up">
+        <button type="submit" class="secondary" aria-label="Liiguta pilt {{add @index 1}} üles">↑</button>
+      </form>
+      {{/unless}}
+      {{#unless @last}}
+      <form method="post" action="/admin/expeditions/{{../expedition.id}}/images/{{id}}/move">
+        <input type="hidden" name="_csrf" value="{{../csrfToken}}"><input type="hidden" name="direction" value="down">
+        <button type="submit" class="secondary" aria-label="Liiguta pilt {{add @index 1}} alla">↓</button>
+      </form>
+      {{/unless}}
+      <form method="post" action="/admin/expeditions/{{../expedition.id}}/images/{{id}}/delete">
+        <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+        <button type="submit" class="danger" aria-label="Eemalda pilt {{add @index 1}}">Eemalda</button>
+      </form>
+    </div>
+  </div>
+  {{else}}
+  <p><em>Pilte veel ei ole.</em></p>
+  {{/each}}
+
+  <h3>Lisa pilte</h3>
+  {{#if uploadError}}<p role="alert" class="form-alert">{{uploadError}}</p>{{/if}}
+  <p>JPEG, PNG või WebP, kuni 8 MB ja vähemalt 400 px lai. Korraga kuni 3 pilti. Server teeb neist WebP-failid laiusega 800 ja 1600 px (väiksemat pilti ei suurendata).</p>
+  <form method="post" action="/admin/expeditions/{{expedition.id}}/images" enctype="multipart/form-data" novalidate>
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    {{#each (slots)}}
+    <fieldset class="grid">
+      <label for="image_{{this}}">Pilt {{this}}
+        <input id="image_{{this}}" name="image_{{this}}" type="file" accept="image/jpeg,image/png,image/webp"
+          {{#if (lookup ../uploadErrors this)}}aria-invalid="true" aria-describedby="upload-{{this}}-error"{{/if}}>
+      </label>
+      <label for="alt_{{this}}">Pildi {{this}} kirjeldus (alt-tekst, kohustuslik)
+        <input id="alt_{{this}}" name="alt_{{this}}" type="text" maxlength="250" value="{{lookup ../altValues this}}"
+          {{#if (lookup ../uploadErrors this)}}aria-invalid="true" aria-describedby="upload-{{this}}-error"{{/if}}>
+      </label>
+    </fieldset>
+    {{#if (lookup ../uploadErrors this)}}<small id="upload-{{this}}-error" class="field-error">Pilt {{this}}: {{lookup ../uploadErrors this}}</small>{{/if}}
+    {{/each}}
+    <button type="submit">Lae pildid üles</button>
+  </form>
+</section>
+{{/if}}
 <hr>
 <p><a href="/admin/expeditions/{{expedition.id}}/delete" class="danger-link">Kustuta see ekspeditsioon …</a></p>

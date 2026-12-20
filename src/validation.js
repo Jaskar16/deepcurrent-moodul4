@@ -40,7 +40,8 @@ const text = (label, min, max) =>
   z
     .string({ error: `Kirjuta ${label}.` })
     .trim()
-    .min(min, min > 1 ? `${capital(label)} peab olema vähemalt ${min} tähemärki.` : `Kirjuta ${label}.`)
+    .min(1, `Kirjuta ${label}.`)
+    .min(min, `${capital(label)} peab olema vähemalt ${min} tähemärki.`)
     .max(max, `${capital(label)} võib olla kuni ${max} tähemärki.`);
 
 // Form fields arrive as strings; "" means "not filled in".
