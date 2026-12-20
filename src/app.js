@@ -10,6 +10,7 @@ import { csrfProtection } from './middleware/csrf.js';
 import { adminRouter } from './routes/admin.js';
 import { UPLOAD_PATH } from './routes/admin-images.js';
 import { createImageService } from './lib/images.js';
+import { SqliteSessionStore } from './lib/session-store.js';
 
 export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir }) {
   const app = express();
@@ -40,7 +41,9 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir })
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
   if (config.isProduction) app.set('trust proxy', 1); // HTTPS terminates at the host's proxy
-  app.use(sessionMiddleware({ secret: sessionSecret, isProduction: config.isProduction }));
+  const sessionStore = new SqliteSessionStore(db);
+  app.locals.sessionStore = sessionStore; // server.js and the tests call close() on shutdown
+  app.use(sessionMiddleware({ secret: sessionSecret, isProduction: config.isProduction, store: sessionStore }));
   // From here on, every state-changing request needs a valid CSRF token.
   // The one multipart form (image upload) is checked inside its route, right after multer has
   // read the body. Every other multipart POST still goes through the check here and gets 403.

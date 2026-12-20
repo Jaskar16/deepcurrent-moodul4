@@ -15,6 +15,7 @@ const server = app.listen(config.port, (error) => {
 
 function shutdown() {
   server.close(() => {
+    app.locals.sessionStore.close();
     db.close();
     process.exit(0);
   });
