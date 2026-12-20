@@ -10,7 +10,7 @@ import { expeditionRoutes } from './admin-expeditions.js';
 // Compared against when the e-mail is unknown, so a wrong e-mail takes as long as a wrong password.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 
-export function adminRouter(db) {
+export function adminRouter(db, { images } = {}) {
   const router = express.Router();
   const findAdminByEmail = db.prepare('SELECT id, email, password_hash FROM admins WHERE email = ?');
   const listExpeditions = db.prepare(`
@@ -95,7 +95,7 @@ export function adminRouter(db) {
     res.render('admin/dashboard', { title: 'Ekspeditsioonid', expeditions, flash });
   });
 
-  router.use(expeditionRoutes(db));
+  router.use(expeditionRoutes(db, { images }));
 
   return router;
 }

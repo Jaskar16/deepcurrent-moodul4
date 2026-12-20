@@ -19,6 +19,7 @@ export const config = {
   port: Number(process.env.PORT || 3000),
   isProduction: process.env.NODE_ENV === 'production',
   dbFile: path.resolve(ROOT, process.env.DB_FILE || 'data/deepcurrent.db'),
+  uploadsDir: path.resolve(ROOT, process.env.UPLOADS_DIR || 'uploads'),
   sessionSecret: () => required('SESSION_SECRET'),
   adminEmail: () => required('ADMIN_EMAIL'),
   adminPassword: () => required('ADMIN_PASSWORD'),

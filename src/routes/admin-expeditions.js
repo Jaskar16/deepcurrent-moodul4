@@ -4,6 +4,7 @@
 import express from 'express';
 import { expeditionSchema, fieldErrors, CATEGORIES, DIFFICULTIES } from '../validation.js';
 import { uniqueSlug } from '../lib/slug.js';
+import { registerImageRoutes } from './admin-images.js';
 
 const FIELDS = [
   'name', 'category', 'short_description', 'description', 'location', 'region', 'coordinates',
@@ -88,17 +89,26 @@ export function expeditionRoutes(db, { images } = {}) {
     res.redirect(303, `/admin/expeditions/${lastInsertRowid}/edit`);
   });
 
+  // The edit page: expedition form + image list. `extra` carries upload errors etc.
+  function renderEdit(res, status, expedition, extra = {}) {
+    renderForm(res, 'admin/expedition-edit', status, {
+      title: `Muuda: ${expedition.name}`,
+      expedition,
+      values: expedition,
+      hasImages: Boolean(images),
+      altValues: {},
+      ...images?.viewLocals(expedition.id),
+      ...extra,
+    });
+  }
+
   router.get('/expeditions/:id/edit', (req, res) => {
     const flash = req.session.flash;
     delete req.session.flash;
-    renderForm(res, 'admin/expedition-edit', 200, {
-      title: `Muuda: ${req.expedition.name}`,
-      expedition: req.expedition,
-      values: req.expedition,
-      flash,
-      ...images?.viewLocals(req.expedition.id),
-    });
+    renderEdit(res, 200, req.expedition, { flash });
   });
+
+  if (images) registerImageRoutes(router, { images, renderEdit });
 
   router.post('/expeditions/:id', (req, res) => {
     const parsed = expeditionSchema.safeParse(req.body ?? {});
@@ -108,6 +118,8 @@ export function expeditionRoutes(db, { images } = {}) {
         expedition: req.expedition,
         values: typedValues(req.body),
         errors: fieldErrors(parsed.error),
+        hasImages: Boolean(images),
+        altValues: {},
         ...images?.viewLocals(req.expedition.id),
       });
     }
