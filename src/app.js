@@ -7,6 +7,7 @@ import { ROOT, config } from './config.js';
 import { helpers } from './helpers.js';
 import { sessionMiddleware } from './middleware/session.js';
 import { csrfProtection, csrfLocals } from './middleware/csrf.js';
+import { adminRouter } from './routes/admin.js';
 
 export function createApp({ db, sessionSecret }) {
   const app = express();
@@ -39,6 +40,8 @@ export function createApp({ db, sessionSecret }) {
   // From here on, every state-changing request needs a valid CSRF token.
   app.use(csrfProtection);
   app.use(csrfLocals);
+
+  app.use('/admin', adminRouter(db));
 
   app.get('/', (req, res) => {
     res.render('home', { title: 'DeepCurrent' });

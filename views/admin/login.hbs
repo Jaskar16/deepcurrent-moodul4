@@ -1,0 +1,20 @@
+<article style="max-width:28rem;margin:4rem auto">
+  <h1>Sisselogimine</h1>
+  {{#if errors.form}}
+  <p role="alert" style="color:var(--pico-del-color)"><strong>{{errors.form}}</strong></p>
+  {{/if}}
+  <form method="post" action="/admin/login" novalidate>
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <label for="email">E-post
+      <input id="email" name="email" type="email" autocomplete="username" required
+             value="{{values.email}}" {{#if errors.email}}aria-invalid="true" aria-describedby="email-error"{{/if}}>
+    </label>
+    {{#if errors.email}}<small id="email-error">{{errors.email}}</small>{{/if}}
+    <label for="password">Parool
+      <input id="password" name="password" type="password" autocomplete="current-password" required
+             {{#if errors.password}}aria-invalid="true" aria-describedby="password-error"{{/if}}>
+    </label>
+    {{#if errors.password}}<small id="password-error">{{errors.password}}</small>{{/if}}
+    <button type="submit">Logi sisse</button>
+  </form>
+</article>
