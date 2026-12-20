@@ -17,5 +17,7 @@ export const helpers = {
   price: (eur) => formatNumber(eur) + NBSP + '€',
   date: (iso) => dateFormat.format(new Date(`${iso}T00:00:00Z`)),
   eq: (a, b) => a === b,
+  // {{concat "/a/" id}} -> "/a/5" (the last argument is Handlebars' options object).
+  concat: (...parts) => parts.slice(0, -1).join(''),
   year: () => new Date().getFullYear(),
 };

@@ -1,0 +1,6 @@
+<label for="f-{{name}}">{{label}}{{#if hint}} <small>({{hint}})</small>{{/if}}
+  <input id="f-{{name}}" name="{{name}}" type="{{#if type}}{{type}}{{else}}text{{/if}}"
+         value="{{lookup values name}}"{{#if required}} required{{/if}}{{#if min}} min="{{min}}"{{/if}}{{#if max}} max="{{max}}"{{/if}}{{#if maxlength}} maxlength="{{maxlength}}"{{/if}}{{#if inputmode}} inputmode="{{inputmode}}"{{/if}}
+         {{#if (lookup errors name)}}aria-invalid="true" aria-describedby="f-{{name}}-error"{{/if}}>
+</label>
+{{#if (lookup errors name)}}<small id="f-{{name}}-error" class="field-error">{{lookup errors name}}</small>{{/if}}

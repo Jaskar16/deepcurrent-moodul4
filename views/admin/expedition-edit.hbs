@@ -1,0 +1,8 @@
+<hgroup>
+  <h1>Muuda: {{expedition.name}}</h1>
+  <p>Aadress avalikul lehel: <code>/ekspeditsioonid/{{expedition.slug}}</code></p>
+</hgroup>
+{{#if flash}}<p role="status" class="form-ok">{{flash}}</p>{{/if}}
+{{> expedition-form action=(concat "/admin/expeditions/" expedition.id) submitLabel="Salvesta muudatused"}}
+<hr>
+<p><a href="/admin/expeditions/{{expedition.id}}/delete" class="danger-link">Kustuta see ekspeditsioon …</a></p>

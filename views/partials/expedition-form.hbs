@@ -1,0 +1,79 @@
+{{#if errorCount}}
+<div role="alert" class="form-alert">
+  <strong>Vormis on {{errorCount}} viga.</strong> Paranda väljad, mille all on punane tekst, ja salvesta uuesti.
+</div>
+{{/if}}
+<form method="post" action="{{action}}" novalidate>
+  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+  <fieldset>
+    <legend><strong>Põhiandmed</strong></legend>
+    {{> field name="name" label="Nimi" required=true maxlength=120}}
+    <label for="f-category">Kategooria
+      <select id="f-category" name="category" required {{#if errors.category}}aria-invalid="true" aria-describedby="f-category-error"{{/if}}>
+        <option value="">Vali kategooria</option>
+        {{#each categories}}<option value="{{this}}"{{#if (eq this ../values.category)}} selected{{/if}}>{{this}}</option>{{/each}}
+      </select>
+    </label>
+    {{#if errors.category}}<small id="f-category-error" class="field-error">{{errors.category}}</small>{{/if}}
+    <label for="f-short_description">Lühikirjeldus <small>(kaardil ja loetelus, 20–300 märki)</small>
+      <textarea id="f-short_description" name="short_description" rows="2" maxlength="300" required
+        {{#if errors.short_description}}aria-invalid="true" aria-describedby="f-short_description-error"{{/if}}>{{values.short_description}}</textarea>
+    </label>
+    {{#if errors.short_description}}<small id="f-short_description-error" class="field-error">{{errors.short_description}}</small>{{/if}}
+    <label for="f-description">Kirjeldus <small>(detaillehel, vähemalt 50 märki)</small>
+      <textarea id="f-description" name="description" rows="7" maxlength="5000" required
+        {{#if errors.description}}aria-invalid="true" aria-describedby="f-description-error"{{/if}}>{{values.description}}</textarea>
+    </label>
+    {{#if errors.description}}<small id="f-description-error" class="field-error">{{errors.description}}</small>{{/if}}
+  </fieldset>
+
+  <fieldset>
+    <legend><strong>Asukoht</strong></legend>
+    <div class="grid">
+      <div>{{> field name="location" label="Asukoht" required=true maxlength=160}}</div>
+      <div>{{> field name="region" label="Ookean või meri" required=true maxlength=80}}</div>
+    </div>
+    {{> field name="coordinates" label="Koordinaadid" hint="valikuline, nt 36°13,8′ N, 33°54,14′ W" maxlength=80}}
+  </fieldset>
+
+  <fieldset>
+    <legend><strong>Sügavus, aeg ja hind</strong></legend>
+    <div class="grid">
+      <div>{{> field name="depth_m" label="Sügavus (m)" type="number" min=0 max=11000 inputmode="numeric" required=true}}</div>
+      <div>{{> field name="price_eur" label="Hind (€)" type="number" min=0 inputmode="numeric" required=true}}</div>
+    </div>
+    <div class="grid">
+      <div>{{> field name="start_date" label="Alguskuupäev" type="date" required=true}}</div>
+      <div>{{> field name="end_date" label="Lõppkuupäev" type="date" required=true}}</div>
+      <div>{{> field name="duration_days" label="Kestus (päeva)" hint="koos alguse ja lõpu päevaga" type="number" min=1 inputmode="numeric" required=true}}</div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend><strong>Kohad ja raskusaste</strong></legend>
+    <div class="grid">
+      <div>{{> field name="seats_total" label="Kohti kokku" type="number" min=0 inputmode="numeric" required=true}}</div>
+      <div>{{> field name="seats_free" label="Vabu kohti" type="number" min=0 inputmode="numeric" required=true}}</div>
+      <div>
+        <label for="f-difficulty">Raskusaste
+          <select id="f-difficulty" name="difficulty" {{#if errors.difficulty}}aria-invalid="true" aria-describedby="f-difficulty-error"{{/if}}>
+            <option value="">Määramata</option>
+            {{#each difficulties}}<option value="{{this}}"{{#if (eq this ../values.difficulty)}} selected{{/if}}>{{this}}</option>{{/each}}
+          </select>
+        </label>
+        {{#if errors.difficulty}}<small id="f-difficulty-error" class="field-error">{{errors.difficulty}}</small>{{/if}}
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend><strong>Nähtavus</strong></legend>
+    <label><input type="checkbox" name="published"{{#if values.published}} checked{{/if}}> Avaldatud (näha avalikul lehel)</label>
+    <label><input type="checkbox" name="featured"{{#if values.featured}} checked{{/if}}> Avalehel „Uusimad ekspeditsioonid”</label>
+    <label><input type="checkbox" name="popular"{{#if values.popular}} checked{{/if}}> Avalehe slaideris „Populaarsed”</label>
+  </fieldset>
+
+  <button type="submit">{{submitLabel}}</button>
+  <a href="/admin" role="button" class="secondary outline">Tagasi</a>
+</form>

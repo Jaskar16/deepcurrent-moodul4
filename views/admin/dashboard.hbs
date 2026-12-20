@@ -1,5 +1,6 @@
 <h1>Ekspeditsioonid</h1>
-<p>Andmebaasis on {{expeditions.length}} ekspeditsiooni. Lisamine, muutmine ja kustutamine tulevad järgmises etapis.</p>
+{{#if flash}}<p role="status" class="form-ok">{{flash}}</p>{{/if}}
+<p>Andmebaasis on {{expeditions.length}} ekspeditsiooni. <a href="/admin/expeditions/new" role="button">+ Lisa ekspeditsioon</a></p>
 <div class="overflow-auto">
   <table class="striped">
     <thead>
@@ -12,6 +13,7 @@
         <th scope="col">Kuupäevad</th>
         <th scope="col">Vabu kohti</th>
         <th scope="col">Avaldatud</th>
+        <th scope="col"><span class="visually-hidden">Tegevused</span></th>
       </tr>
     </thead>
     <tbody>
@@ -20,11 +22,15 @@
         <th scope="row">{{name}}</th>
         <td>{{category}}</td>
         <td>{{number depth_m "m"}}</td>
-        <td>{{duration_days}} päeva</td>
+        <td>{{duration_days}}&nbsp;päeva</td>
         <td>{{price price_eur}}</td>
         <td>{{date start_date}}–{{date end_date}}</td>
         <td>{{seats_free}} / {{seats_total}}</td>
         <td>{{#if published}}jah{{else}}ei{{/if}}</td>
+        <td class="actions">
+          <a href="/admin/expeditions/{{id}}/edit" aria-label="Muuda: {{name}}">Muuda</a> ·
+          <a href="/admin/expeditions/{{id}}/delete" class="danger-link" aria-label="Kustuta: {{name}}">Kustuta</a>
+        </td>
       </tr>
       {{/each}}
     </tbody>
