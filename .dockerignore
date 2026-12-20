@@ -1,0 +1,19 @@
+# Keep the image small and secrets out of it.
+node_modules
+.env
+.env.*
+!.env.example
+.git
+.github
+data
+uploads
+_shots
+test
+docs
+public/images/expeditions
+*.db
+*.db-*
+Dockerfile
+docker-compose.yml
+README.md
+GIT-LINK.txt
