@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-dotenv.config({ path: path.join(ROOT, '.env'), quiet: true });
+// ENV_FILE lets the tests point at another file (or none) to prove the app refuses to start without secrets.
+dotenv.config({ path: process.env.ENV_FILE || path.join(ROOT, '.env'), quiet: true });
 
 function required(name) {
   const value = process.env[name];
