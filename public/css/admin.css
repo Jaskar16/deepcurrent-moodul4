@@ -4,7 +4,7 @@
 .form-ok { padding: 0.75rem 1rem; border-left: 4px solid var(--pico-ins-color); background: var(--pico-card-background-color); }
 button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
 .danger-link { color: #b3261e; }
-.actions { white-space: nowrap; }
+.actions a { display: block; white-space: nowrap; }
 .thumb { width: 160px; height: auto; border-radius: 4px; display: block; }
 .image-row { display: grid; grid-template-columns: 160px 1fr auto; gap: 1rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--pico-muted-border-color); }
 .image-row form { margin: 0; display: inline; }
