@@ -5,8 +5,11 @@ import helmet from 'helmet';
 import path from 'node:path';
 import { ROOT, config } from './config.js';
 import { helpers } from './helpers.js';
+import { sessionMiddleware } from './middleware/session.js';
+import { csrfProtection } from './middleware/csrf.js';
+import { adminRouter } from './routes/admin.js';
 
-export function createApp({ db }) {
+export function createApp({ db, sessionSecret }) {
   const app = express();
   app.locals.db = db;
 
@@ -28,7 +31,16 @@ export function createApp({ db }) {
   );
 
   app.use(express.static(path.join(ROOT, 'public')));
+  // Pico.css for the admin views, served from the npm package (no CDN).
+  app.use('/vendor/pico', express.static(path.join(ROOT, 'node_modules/@picocss/pico/css')));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+
+  if (config.isProduction) app.set('trust proxy', 1); // HTTPS terminates at the host's proxy
+  app.use(sessionMiddleware({ secret: sessionSecret, isProduction: config.isProduction }));
+  // From here on, every state-changing request needs a valid CSRF token.
+  app.use(csrfProtection);
+
+  app.use('/admin', adminRouter(db));
 
   app.get('/', (req, res) => {
     res.render('home', { title: 'DeepCurrent' });
@@ -40,8 +52,14 @@ export function createApp({ db }) {
 
   // Express 5 passes rejected promises from async handlers here too.
   app.use((err, req, res, next) => {
-    console.error(err);
     if (res.headersSent) return next(err);
+    if (err.code === 'EBADCSRFTOKEN') {
+      return res.status(403).render('error', {
+        title: 'Keelatud',
+        message: 'Vormi turvakood puudub või on aegunud. Laadi leht uuesti ja proovi uuesti.',
+      });
+    }
+    console.error(err);
     res.status(500).render('error', { title: 'Viga', message: 'Midagi läks valesti. Proovi uuesti.' });
   });
 

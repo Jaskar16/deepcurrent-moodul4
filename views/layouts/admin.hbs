@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{title}} · DeepCurrent admin</title>
+  <link rel="stylesheet" href="/vendor/pico/pico.jade.min.css">
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <ul><li><strong>DeepCurrent admin</strong></li></ul>
+      {{#if admin}}
+      <ul>
+        <li>{{admin.email}}</li>
+        <li>
+          <form method="post" action="/admin/logout" style="margin:0">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <button type="submit" class="secondary outline">Logi välja</button>
+          </form>
+        </li>
+      </ul>
+      {{/if}}
+    </nav>
+  </header>
+  <main class="container">
+    {{{body}}}
+  </main>
+</body>
+</html>

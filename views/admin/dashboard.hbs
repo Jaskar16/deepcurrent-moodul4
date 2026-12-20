@@ -1,0 +1,32 @@
+<h1>Ekspeditsioonid</h1>
+<p>Andmebaasis on {{expeditions.length}} ekspeditsiooni. Lisamine, muutmine ja kustutamine tulevad järgmises etapis.</p>
+<div class="overflow-auto">
+  <table class="striped">
+    <thead>
+      <tr>
+        <th scope="col">Nimi</th>
+        <th scope="col">Kategooria</th>
+        <th scope="col">Sügavus</th>
+        <th scope="col">Kestus</th>
+        <th scope="col">Hind</th>
+        <th scope="col">Kuupäevad</th>
+        <th scope="col">Vabu kohti</th>
+        <th scope="col">Avaldatud</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each expeditions}}
+      <tr>
+        <th scope="row">{{name}}</th>
+        <td>{{category}}</td>
+        <td>{{number depth_m}} m</td>
+        <td>{{duration_days}} päeva</td>
+        <td>{{price price_eur}}</td>
+        <td>{{date start_date}}–{{date end_date}}</td>
+        <td>{{seats_free}} / {{seats_total}}</td>
+        <td>{{#if published}}jah{{else}}ei{{/if}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>

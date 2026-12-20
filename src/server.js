@@ -4,7 +4,7 @@ import { openDb } from './db.js';
 import { createApp } from './app.js';
 
 const db = openDb();
-const app = createApp({ db });
+const app = createApp({ db, sessionSecret: config.sessionSecret() });
 
 const server = app.listen(config.port, (error) => {
   if (error) throw error;
