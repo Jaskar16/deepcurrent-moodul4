@@ -1,5 +1,6 @@
 // Server-side validation schemas (zod). The browser's checks are only a convenience.
 import { z } from 'zod';
+import { formatNumber } from './helpers.js';
 
 export const loginSchema = z.object({
   email: z
@@ -55,8 +56,8 @@ const int = (label, min, max) =>
     .pipe(
       z
         .number()
-        .min(min, `${capital(label)} peab olema vähemalt ${min}.`)
-        .max(max, `${capital(label)} võib olla kuni ${max}.`)
+        .min(min, `${capital(label)} peab olema vähemalt ${formatNumber(min)}.`)
+        .max(max, `${capital(label)} võib olla kuni ${formatNumber(max)}.`)
     );
 
 const isoDate = (label) =>
@@ -84,47 +85,59 @@ function capital(s) {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export const expeditionSchema = z
-  .object({
-    name: text('nimi', 3, 120),
-    category: z.enum(CATEGORIES, { error: 'Vali kategooria.' }),
-    short_description: text('lühikirjeldus', 20, 300),
-    description: text('kirjeldus', 50, 5000),
-    location: text('asukoht', 3, 160),
-    region: text('ookean või meri', 3, 80),
-    coordinates: optional(80, 'koordinaadid'),
-    depth_m: int('sügavus', 0, 11000),
-    duration_days: int('kestus', 1, 365),
-    price_eur: int('hind', 0, 1000000),
-    start_date: isoDate('alguskuupäev'),
-    end_date: isoDate('lõppkuupäev'),
-    seats_total: int('kohtade arv', 0, 500),
-    seats_free: int('vabade kohtade arv', 0, 500),
-    difficulty: z
-      .union([z.literal(''), z.enum(DIFFICULTIES)], { error: 'Vali raskusaste loetelust.' })
-      .optional()
-      .transform((v) => (v ? v : null)),
-    featured: checkbox,
-    popular: checkbox,
-    published: checkbox,
-  })
-  .superRefine((e, ctx) => {
-    if (e.end_date < e.start_date) {
-      ctx.addIssue({ code: 'custom', path: ['end_date'], message: 'Lõppkuupäev ei saa olla enne alguskuupäeva.' });
+const expeditionFields = z.object({
+  name: text('nimi', 3, 120),
+  category: z.enum(CATEGORIES, { error: 'Vali kategooria.' }),
+  short_description: text('lühikirjeldus', 20, 300),
+  description: text('kirjeldus', 50, 5000),
+  location: text('asukoht', 3, 160),
+  region: text('ookean või meri', 3, 80),
+  coordinates: optional(80, 'koordinaadid'),
+  depth_m: int('sügavus', 0, 11000),
+  duration_days: int('kestus', 1, 365),
+  price_eur: int('hind', 0, 1000000),
+  start_date: isoDate('alguskuupäev'),
+  end_date: isoDate('lõppkuupäev'),
+  seats_total: int('kohtade arv', 0, 500),
+  seats_free: int('vabade kohtade arv', 0, 500),
+  difficulty: z
+    .union([z.literal(''), z.enum(DIFFICULTIES)], { error: 'Vali raskusaste loetelust.' })
+    .optional()
+    .transform((v) => (v ? v : null)),
+  featured: checkbox,
+  popular: checkbox,
+  published: checkbox,
+});
+
+// Checks between fields. Runs on the raw strings, so these messages show up in the same round
+// as the single-field ones (zod skips object refinements while any field is invalid).
+function crossFieldErrors(body) {
+  const out = {};
+  const date = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.trim()) ? s.trim() : null);
+  const whole = (s) => (typeof s === 'string' && /^\d+$/.test(s.trim()) ? Number(s) : null);
+  const start = date(body.start_date);
+  const end = date(body.end_date);
+  if (start && end) {
+    if (end < start) {
+      out.end_date = 'Lõppkuupäev ei saa olla enne alguskuupäeva.';
     } else {
-      const days = Math.round((Date.parse(e.end_date) - Date.parse(e.start_date)) / DAY) + 1;
-      if (e.duration_days !== days) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['duration_days'],
-          message: `Kestus peab vastama kuupäevadele: ${days} päeva.`,
-        });
-      }
+      const days = Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1;
+      const duration = whole(body.duration_days);
+      if (duration !== null && duration !== days) out.duration_days = `Kestus peab vastama kuupäevadele: ${days} päeva.`;
     }
-    if (e.seats_free > e.seats_total) {
-      ctx.addIssue({ code: 'custom', path: ['seats_free'], message: 'Vabu kohti ei saa olla rohkem kui kohti kokku.' });
-    }
-  });
+  }
+  const total = whole(body.seats_total);
+  const free = whole(body.seats_free);
+  if (total !== null && free !== null && free > total) out.seats_free = 'Vabu kohti ei saa olla rohkem kui kohti kokku.';
+  return out;
+}
+
+// Create and edit both use this. Returns { data } or { errors: { field: message } }.
+export function validateExpedition(body = {}) {
+  const parsed = expeditionFields.safeParse(body);
+  const errors = { ...crossFieldErrors(body), ...(parsed.success ? {} : fieldErrors(parsed.error)) };
+  return Object.keys(errors).length ? { errors } : { data: parsed.data };
+}
 
 // Image alt text: required, because every picture on the public site needs one.
 export const altSchema = text('pildi kirjeldus (alt-tekst)', 10, 250);

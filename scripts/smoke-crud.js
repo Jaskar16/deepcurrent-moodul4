@@ -45,13 +45,14 @@ check('Same name again gets a unique slug (-2)', r.status === 303 && Boolean(byS
 const n = count();
 r = await c.req('/admin/expeditions', {
   method: 'POST',
-  form: { ...VALID, _csrf: token, name: 'X', depth_m: '-5', end_date: '2027-09-01', seats_free: '99' },
+  form: { ...VALID, _csrf: token, name: 'X', category: '', depth_m: '-5', end_date: '2027-09-01', seats_free: '99' },
 });
 check('Create invalid -> 422 + no new row', r.status === 422 && count() === n, `${r.status}, rows ${n}->${count()}`);
 check('...Estonian messages next to the fields',
   r.body.includes('Nimi peab olema vähemalt 3 tähemärki.') && r.body.includes('Sügavus peab olema täisarv.') &&
-  r.body.includes('Lõppkuupäev ei saa olla enne alguskuupäeva.') && r.body.includes('id="f-name-error"'),
-  'name, depth, end_date messages');
+  r.body.includes('Lõppkuupäev ei saa olla enne alguskuupäeva.') && r.body.includes('Vabu kohti ei saa olla rohkem kui kohti kokku.') &&
+  r.body.includes('Vali kategooria.') && r.body.includes('id="f-name-error"'),
+  'field messages and the cross-field ones (dates, seats) in the same round');
 check('...typed values are kept', r.body.includes('value="X"') && r.body.includes('value="-5"') && r.body.includes('Kümme päeva süviku kohal'), 'name, depth, short description');
 
 r = await c.req('/admin/expeditions', { method: 'POST', form: { ...VALID } });
