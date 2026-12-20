@@ -7,6 +7,7 @@ import bcrypt from 'bcryptjs';
 import { ROOT, config } from '../src/config.js';
 import { openDb } from '../src/db.js';
 import { migrate } from './migrate.js';
+import { copySeedImages, seedStems } from './assets.js';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -35,7 +36,8 @@ export function seedExpeditions(db) {
       updated_at = datetime('now')
   `);
   const findId = db.prepare('SELECT id FROM expeditions WHERE slug = ?');
-  const clearImages = db.prepare('DELETE FROM expedition_images WHERE expedition_id = ?');
+  // Only seed images are replaced on a rerun; images the admin uploaded stay.
+  const clearImages = db.prepare("DELETE FROM expedition_images WHERE expedition_id = ? AND source = 'seed'");
   const addImage = db.prepare(
     'INSERT INTO expedition_images (expedition_id, file, alt, sort) VALUES (?, ?, ?, ?)'
   );
@@ -86,5 +88,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   seedAdmin(db, config.adminEmail(), config.adminPassword());
   const images = db.prepare('SELECT COUNT(*) AS n FROM expedition_images').get().n;
   console.log(`Seeded ${count} expeditions, ${images} images and admin ${config.adminEmail()}.`);
+  const assets = copySeedImages(seedStems());
+  console.log(`Copied ${assets.copied} seed WebP files from ${assets.src} to public/images/expeditions/.`);
+  if (assets.missing.length) console.warn(`Missing image files (${assets.missing.length}): ${assets.missing.join(', ')}`);
   db.close();
 }
