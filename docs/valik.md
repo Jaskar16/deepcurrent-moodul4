@@ -3,7 +3,7 @@
 **Valik:** Node.js 24 + Express 5 + Handlebars (express-handlebars) + SQLite (better-sqlite3).
 
 ## Miks
-- **Sama keel ja sama mallikeel kui moodulis 3.** Esileht on tehtud JavaScripti ja Handlebarsi osadega, seega saavad mooduli 3 vaated otse back-endi vaadeteks: päis, jalus ja kaardid liiguvad üle 1:1, ainult andmed tulevad nüüd andmebaasist.
+- **Sama keel ja sama mallikeel kui moodulis 3.** Moodul 3 on plaani järgi JavaScript + Handlebarsi osad (päis, jalus, kaardid), seega saavad mooduli 3 vaated otse back-endi vaadeteks: mallid liiguvad üle 1:1, ainult andmed tulevad nüüd andmebaasist.
 - **Iga turvanõue on nähtav koodirida.** Paroolid räsib bcrypt (`scripts/seed.js`, `src/routes/admin.js`), päringud on parameetritega (`?` ja `@nimi`), sisendit kontrollib zod (`src/validation.js`), CSRF-i kaitseb csrf-sync (`src/middleware/csrf.js`) ja saladused on `.env` failis. Kaitsmisel saan iga punkti juures näidata faili ja rida, mitte vastata „raamistik teeb ise”.
 - **SQLite ei vaja serverit.** Andmebaas on üks fail, mille `npm run migrate` loob. Kooliarvutis piisab Node.js-ist: `npm ci`, `.env`, `migrate`, `seed`, `start`. Dockerit ega andmebaasiserverit pole vaja.
 - **Migratsioonid on tavalised SQL-failid** (`migrations/001_…sql`), mida väike skript järjest käivitab. Andmebaasi struktuur on loetav ka ilma programmita.
