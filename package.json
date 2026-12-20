@@ -11,8 +11,8 @@
     "start": "node src/server.js",
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
-    "assets": "node scripts/assets.js",
-    "smoke": "node scripts/smoke.js && node scripts/smoke-crud.js"
+    "smoke": "node scripts/smoke.js && node scripts/smoke-crud.js && node scripts/smoke-images.js",
+    "assets": "node scripts/assets.js"
   },
   "dependencies": {
     "@picocss/pico": "2.1.1",
