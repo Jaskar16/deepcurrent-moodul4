@@ -28,6 +28,8 @@ export function createApp({ db }) {
   );
 
   app.use(express.static(path.join(ROOT, 'public')));
+  // Pico.css for the admin views, served from the npm package (no CDN).
+  app.use('/vendor/pico', express.static(path.join(ROOT, 'node_modules/@picocss/pico/css')));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
   app.get('/', (req, res) => {
