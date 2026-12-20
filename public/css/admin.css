@@ -10,3 +10,6 @@ button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
 .image-row form { margin: 0; display: inline; }
 .image-row button { padding: 0.25rem 0.6rem; margin: 0 0 0.25rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Header logo: L5 medium horizontal lockup (brand/logo/), light or dark file by the colour scheme Pico follows. */
+.admin-logo { display: inline-flex; padding: 0; }
+.admin-logo img { height: 2.25rem; width: auto; display: block; }

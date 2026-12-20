@@ -4,7 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#0A2236">
   <title>{{title}} · DeepCurrent admin</title>
   <link rel="stylesheet" href="/vendor/pico/pico.jade.min.css">
   <link rel="stylesheet" href="/css/admin.css">
@@ -12,7 +16,17 @@
 <body>
   <header class="container">
     <nav>
-      <ul><li><strong>DeepCurrent admin</strong></li></ul>
+      <ul>
+        <li>
+          <a class="admin-logo" href="/admin" aria-label="DeepCurrent admin – töölaud">
+            <picture>
+              <source srcset="/brand/deepcurrent-medium-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)">
+              <img src="/brand/deepcurrent-medium-horizontal-on-light.svg" alt="" width="1247" height="330">
+            </picture>
+          </a>
+        </li>
+        <li><strong>admin</strong></li>
+      </ul>
       {{#if admin}}
       <ul>
         <li>{{admin.email}}</li>
