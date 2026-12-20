@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
 import { loginSchema, fieldErrors } from '../validation.js';
 import { requireAdmin, adminLocals } from '../middleware/auth.js';
-import { generateToken } from '../middleware/csrf.js';
+import { generateToken, csrfLocals } from '../middleware/csrf.js';
 
 // Compared against when the e-mail is unknown, so a wrong e-mail takes as long as a wrong password.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
@@ -27,6 +27,7 @@ export function adminRouter(db) {
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (req, res, next, options) => {
+      res.locals.csrfToken = generateToken(req);
       res.status(options.statusCode).render('admin/login', {
         title: 'Sisselogimine',
         errors: { form: 'Liiga palju katseid. Proovi 15 minuti pärast uuesti.' },
@@ -37,12 +38,12 @@ export function adminRouter(db) {
 
   router.use(adminLocals(db));
 
-  router.get('/login', (req, res) => {
+  router.get('/login', csrfLocals, (req, res) => {
     if (req.session.adminId) return res.redirect(303, '/admin');
     res.render('admin/login', { title: 'Sisselogimine', values: {} });
   });
 
-  router.post('/login', loginLimiter, async (req, res, next) => {
+  router.post('/login', loginLimiter, csrfLocals, async (req, res, next) => {
     const parsed = loginSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       return res.status(422).render('admin/login', {
@@ -84,7 +85,7 @@ export function adminRouter(db) {
   });
 
   // Everything below needs a logged-in admin.
-  router.use(requireAdmin);
+  router.use(requireAdmin, csrfLocals);
 
   router.get('/', (req, res) => {
     const expeditions = listExpeditions.all();

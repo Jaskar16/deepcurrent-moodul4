@@ -11,7 +11,8 @@ export { generateToken };
 
 export const csrfProtection = csrfSynchronisedProtection;
 
-// Puts the current token into every view as {{csrfToken}}.
+// Puts the session's token into the view as {{csrfToken}}. Used only on pages with a form,
+// so plain page views don't create a session.
 export function csrfLocals(req, res, next) {
   res.locals.csrfToken = generateToken(req);
   next();

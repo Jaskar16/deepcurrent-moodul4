@@ -6,7 +6,7 @@ import path from 'node:path';
 import { ROOT, config } from './config.js';
 import { helpers } from './helpers.js';
 import { sessionMiddleware } from './middleware/session.js';
-import { csrfProtection, csrfLocals } from './middleware/csrf.js';
+import { csrfProtection } from './middleware/csrf.js';
 import { adminRouter } from './routes/admin.js';
 
 export function createApp({ db, sessionSecret }) {
@@ -39,7 +39,6 @@ export function createApp({ db, sessionSecret }) {
   app.use(sessionMiddleware({ secret: sessionSecret, isProduction: config.isProduction }));
   // From here on, every state-changing request needs a valid CSRF token.
   app.use(csrfProtection);
-  app.use(csrfLocals);
 
   app.use('/admin', adminRouter(db));
 
