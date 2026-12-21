@@ -75,7 +75,7 @@ export function registerImageRoutes(router, { images, renderEdit }) {
       return renderEdit(res, 422, req.expedition, { uploadErrors, altValues });
     }
     try {
-      for (const item of toAdd) await images.addImage(req.expedition.id, item.buffer, item.alt);
+      await images.addImages(req.expedition.id, toAdd); // all files and rows, or none (src/lib/images.js)
     } catch (e) {
       if (e instanceof ImageError) return renderEdit(res, 422, req.expedition, { uploadError: e.message, altValues });
       return next(e);
