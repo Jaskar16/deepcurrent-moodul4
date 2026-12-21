@@ -80,7 +80,7 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 | Route | View | What |
 |---|---|---|
 | `GET /` | `views/public/home.hbs` | Home: featured cards, popular slider and the expedition rows of "Ajakava", from the database |
-| `GET /ekspeditsioonid/` | `views/public/expeditions.hbs` | All published expeditions by start date; M3's JS filters and sorts them in the browser |
+| `GET /ekspeditsioonid/` | `views/public/expeditions.hbs` | Published expeditions, filtered, searched, sorted and paged **on the server** from the query string (see "Expedition list" below) |
 | `GET /ekspeditsioonid/:slug/` | `views/public/expedition.hbs` | Detail page with the image carousel (images from `expedition_images`, in their admin order) and "Vaata ka" (the next three by date). Unknown or unpublished slug: 404 |
 | `GET /kontakt/` | `views/public/contact.hbs` | Contact form (CSRF token; starts the 2 h session cookie) |
 | `GET /registreerimine/` | `views/public/register.hbs` | Registration (`#ekspeditsioon`) and donation (`#annetus`) forms (CSRF tokens) |
@@ -89,6 +89,24 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 | anything else | `views/public/not-found.hbs` | M3's 404 page, status 404 (`/admin/...` keeps the plain admin 404) |
 
 Only **published** expeditions ever reach these pages (`src/lib/public-data.js` reads `WHERE published = 1`): cards, slider, list, counts, filter options, "Vaata ka", the form dropdowns, the footer links, the Home schedule and the detail page.
+
+**Expedition list (`/ekspeditsioonid/`, M4-3d).** The filter form is a plain `GET` form, so the server does all the work and it works without JS (M3 hid the form without JS; `public/css/m4-list.css` shows it). Query parameters:
+
+| Param | Values | Unknown / bad value |
+|---|---|---|
+| `q` | search text, max 100 characters (longer is cut, spaces collapsed); matches name, short description, place, ocean and category, case- and accent-insensitive ("suvik" finds "süvik"); `%` and `_` are plain characters | empty = no search |
+| `kategooria` | a category key, e.g. `suvikud`, `polaarmeri` (only categories with a published expedition) | treated as "Kõik" (no filter), as M3's script did |
+| `asukoht` | an ocean key, e.g. `atlandi-ookean`, `vaikne-ookean` | treated as "Kõik" |
+| `sugavus` | `kuni-1000`, `1000-4000`, `ule-4000` | treated as "Kõik" |
+| `kestus` | `kuni-10`, `11-14`, `15-ja-rohkem` | treated as "Kõik" |
+| `jarjesta` | `kuupaev` (default), `hind-odavam`, `hind-kallim`, `sugavus`, `kestus`; ties by start date | the default sort (`kuupaev`) |
+| `lk` | page number | missing, `0`, negative or not a whole number (`abc`, `1.5`) → page 1; past the last page (`999`) → the last page; never an error |
+
+- **Page size: 6** (the six seeded expeditions fit on one page, so the default URL looks exactly like M3). Set `LIST_PAGE_SIZE=4` in `.env` (1–100) to see the page links with the seed data. Page links ("Eelmine", 1, 2, …, "Järgmine") keep every filter, the search and the sort; "Tühjenda filtrid" keeps only the sort.
+- **SQL:** one fixed `WHERE published = 1 AND (@cat IS NULL OR category = @cat) AND …` clause, every value a parameter; `ORDER BY` only from the `SORTS` whitelist (5 prepared statements); `LIMIT`/`OFFSET` as parameters (`src/lib/public-data.js` `list()`). Unpublished expeditions are never in the rows, the count or the page total.
+- **Count:** "Leitud N ekspeditsiooni" (`role="status"`) is the number of all matches, not of the page.
+- **With JS:** M3's `filters.js` is switched off on this page (the form has `data-m4-filters`, not `data-filters`), because it could only hide and sort the rows of the current page. `public/js/m4.js` loads the query URL as soon as a chip, filter or sort changes (back to page 1), the search waits for Enter or "Näita tulemusi", and after the load the result count gets focus (as in M3). On phones the three filters still fold behind "Filtrid".
+- Tests: `test/list.test.js` (exact slugs and order for each filter, sort, search and page, bounds, invalid sorts, XSS, unpublished rows).
 
 **Home "Ajakava ja uudised".** The four lecture/webinar/news rows are fixed copy (`SCHEDULE_FIXED` in `src/lib/public-data.js`). The expedition rows are the next 2 published expeditions by start date (from today on), merged with the fixed rows in date order, as "Ekspeditsioon „<name>” algab" with the date as `dd.mm.yyyy`. Place: M3's short name for Hawaii and Porcupine (keyed by slug), the expedition's ocean for any other. A renamed, re-dated, unpublished or deleted expedition follows on the next page load.
 
@@ -189,10 +207,10 @@ Also: every `/admin` response (login, lists, edit pages, redirects, 403/404/413)
 - M4-3b: the contact form works (validation, CSRF, rate limit, honeypot, stored, mail to the admin via SMTP or the file outbox, PRG), admin list of contact messages, footer links from the database, cookie line.
 - M4-3c: registration (seats and price from the database; no overbooking from concurrent bookings, and since M4-fix-A an admin edit page opened before a booking can't put the seats back) and donation (recorded only, no payment) work, with mails, duplicate checks and admin lists; contact duplicate check; 413 for a too-large body; SMTP `secure` on port 465.
 - M4-fix-A: stale admin edits can't restore booked seats, logout can't be undone by a late session save, images of unpublished expeditions are admin-only, upload batches are all or nothing.
+- M4-3d: the expedition list is filtered, searched, sorted and paged on the server (query string, works without JS).
 - M4-fix-B (QA security pass bugs): Home schedule rows from the database, client errors keep their 4xx status, `/admin` is `no-store`, one-line expedition names, `TRUST_PROXY` (off by default), error-summary links on the registration page focus their fieldset.
 
 **Known limits.**
 - Capacity vs. registrations: the database has no check that `seats_total - seats_free` equals the booked participants. An admin can still lower or raise the free seats on purpose with a fresh form; only a stale form is refused.
 - Upload batches: a server crash in the middle of moving a batch's files can leave unused files in `uploads/expeditions/` or `uploads/.staging/` (no row points at them, nothing shows them). Crash recovery is out of scope.
 - An existing database needs `npm run migrate` after this update (new table `revoked_sessions`); the Docker start runs it on its own.
-- Next (M4-3d): server-side search, filter, sort and pagination of the expedition list.
