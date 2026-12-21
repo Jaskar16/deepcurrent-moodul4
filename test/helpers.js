@@ -9,6 +9,9 @@ import { openDb } from '../src/db.js';
 import { createApp } from '../src/app.js';
 import { migrate } from '../scripts/migrate.js';
 import { seedExpeditions, seedAdmin } from '../scripts/seed.js';
+import { createMailer } from '../src/lib/mailer.js';
+
+export const MAIL_TO = 'admin-inbox@test.example';
 
 export const ADMIN = { email: 'smoke@example.com', password: 'smoke-test-password-1' };
 
@@ -26,7 +29,8 @@ export function removeDir(dir) {
 
 // Starts the app on a migrated + seeded DB. Pass `dir` to reuse a folder (restart test);
 // otherwise a new temp folder is made. Registers cleanup on the test context `t`.
-export async function startTestApp(t, { dir, keepDir = false, sessionSecret = 'test-secret-0123456789', seed = true } = {}) {
+// Mail goes to a file outbox inside the test folder (<dir>/outbox); pass `mailer` to replace it.
+export async function startTestApp(t, { dir, keepDir = false, sessionSecret = 'test-secret-0123456789', seed = true, mailer, contactLimit } = {}) {
   const ownDir = !dir;
   dir ??= tempDir();
   const db = openDb(path.join(dir, 'test.db'));
@@ -35,7 +39,9 @@ export async function startTestApp(t, { dir, keepDir = false, sessionSecret = 't
     seedExpeditions(db);
     seedAdmin(db, ADMIN.email, ADMIN.password);
   }
-  const app = createApp({ db, sessionSecret, uploadsDir: path.join(dir, 'uploads') });
+  const outboxDir = path.join(dir, 'outbox');
+  mailer ??= createMailer({ outboxDir, to: MAIL_TO, from: 'DeepCurrent test <noreply@test.example>' });
+  const app = createApp({ db, sessionSecret, uploadsDir: path.join(dir, 'uploads'), mailer, contactLimit });
   const server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   const base = `http://localhost:${server.address().port}`;
@@ -50,7 +56,7 @@ export async function startTestApp(t, { dir, keepDir = false, sessionSecret = 't
     if (ownDir && !keepDir) removeDir(dir);
   };
   t.after(stop);
-  return { db, base, dir, stop };
+  return { db, base, dir, outboxDir, stop };
 }
 
 export function client(base) {
