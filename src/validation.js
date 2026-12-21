@@ -141,3 +141,55 @@ export function validateExpedition(body = {}) {
 
 // Image alt text: required, because every picture on the public site needs one.
 export const altSchema = text('pildi kirjeldus (alt-tekst)', 10, 250);
+
+// ---------- Contact form (public) ----------
+// Messages from copy-et.md, the same ones module 3's forms.js shows in the browser.
+export const CONTACT_TOPICS = {
+  uldine: 'Üldine küsimus',
+  ekspeditsioon: 'Ekspeditsioonil osalemine',
+  annetamine: 'Annetamine',
+  meedia: 'Meedia ja koostöö',
+};
+// a@b.cc: one @, no spaces, a dot in the domain part (same rule as forms.js)
+const CONTACT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const NO_LINE_BREAK = /^[^\r\n]*$/; // name and e-mail go into mail headers: no CR/LF (header injection)
+const str = (v) => (typeof v === 'string' ? v : '');
+
+const contactFields = z.object({
+  nimi: z.preprocess(
+    (v) => str(v).trim(),
+    z
+      .string()
+      .min(1, 'Kirjuta oma nimi.')
+      .max(100, 'Nimi võib olla kuni 100 märki.')
+      .regex(NO_LINE_BREAK, 'Nimi peab olema ühel real.')
+  ),
+  email: z.preprocess(
+    (v) => str(v).trim(),
+    z
+      .string()
+      .min(1, 'Kirjuta oma e-posti aadress.')
+      .max(254, 'Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')
+      .regex(CONTACT_EMAIL, 'Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')
+  ),
+  teema: z.preprocess((v) => str(v), z.enum(Object.keys(CONTACT_TOPICS), { error: 'Vali sõnumi teema.' })),
+  ekspeditsioon: z.preprocess((v) => str(v).trim(), z.string().max(120, 'Vali ekspeditsioon loetelust.')),
+  // Browsers send textarea line breaks as CRLF; count them as one character, like forms.js does.
+  sonum: z.preprocess(
+    (v) => str(v).replace(/\r\n?/g, '\n').trim(),
+    z
+      .string()
+      .min(1, 'Kirjuta oma sõnum.')
+      .min(10, 'Sõnum peab olema vähemalt 10 märki pikk.')
+      .max(2000, 'Sõnum võib olla kuni 2 000 märki.')
+  ),
+  nousolek: z.literal('jah', { error: 'Sõnumi saatmiseks märgi nõusoleku kast.' }),
+});
+
+// Returns { data } or { errors: { field: message } } with the fields in page order.
+export function validateContact(body = {}) {
+  const parsed = contactFields.safeParse(body);
+  if (parsed.success) return { data: parsed.data };
+  // zod reports min(1) and min(10) together for an empty message: keep the first one per field.
+  return { errors: fieldErrors(parsed.error) };
+}

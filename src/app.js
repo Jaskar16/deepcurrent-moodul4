@@ -12,6 +12,7 @@ import { UPLOAD_PATH } from './routes/admin-images.js';
 import { createImageService } from './lib/images.js';
 import { SqliteSessionStore } from './lib/session-store.js';
 import { publicRouter, renderNotFound } from './routes/public.js';
+import { createMailer } from './lib/mailer.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
@@ -22,7 +23,7 @@ const INLINE_SCRIPT_HASHES = [...headAssets.matchAll(/<script>([\s\S]*?)<\/scrip
   (m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`
 );
 
-export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir }) {
+export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, mailer = createMailer(config.mail), contactLimit }) {
   const app = express();
   app.locals.db = db;
 
@@ -68,6 +69,7 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir })
 
   const images = createImageService({ db, uploadsDir });
   app.use('/admin', adminRouter(db, { images }));
+  app.locals.mailer = mailer;
 
   // Health check for Docker / hosting: 200 when the database answers.
   const ping = db.prepare('SELECT 1 AS ok');
@@ -75,7 +77,7 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir })
     res.json({ ok: ping.get().ok === 1 });
   });
 
-  app.use(publicRouter(db));
+  app.use(publicRouter(db, { mailer, contactLimit }));
 
   app.use((req, res) => {
     if (req.path.startsWith('/admin')) {
@@ -90,7 +92,10 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir })
     if (err.code === 'EBADCSRFTOKEN') {
       return res.status(403).render('error', {
         title: 'Keelatud',
-        message: 'Vormi turvakood puudub või on aegunud. Laadi leht uuesti ja proovi uuesti.',
+        // copy-et.md has its own text for the contact form
+        message: req.path === '/kontakt/'
+          ? 'Lehe seanss aegus. Laadi leht uuesti ja saada sõnum veel kord.'
+          : 'Vormi turvakood puudub või on aegunud. Laadi leht uuesti ja proovi uuesti.',
       });
     }
     console.error(err);

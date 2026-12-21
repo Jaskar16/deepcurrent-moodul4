@@ -24,56 +24,78 @@
 
     <div class="wrap form-layout">
       {{!-- M4: copied from moodul3/kontakt/index.html. The form posts to POST /kontakt/ with a CSRF token.
-           M3's forms.js validates first; public/js/m4.js then submits for real (no fake success). --}}
+           M3's forms.js validates first; public/js/m4.js then submits for real (no fake success).
+           The server checks everything again (src/validation.js) and re-renders this page with the
+           messages and the typed values (422), or redirects back here with the result (src/routes/contact.js). --}}
       <div class="form-block" data-form-block>
-        <form class="form" id="kontaktivorm" action="/kontakt/" method="post" data-form="contact">
+        <form class="form" id="kontaktivorm" action="/kontakt/" method="post" data-form="contact"{{#if success}} hidden{{/if}}>
           <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          {{#if errorList}}
+          <div class="form-summary" data-form-summary tabindex="-1" role="alert">
+            <p class="form-summary__title" data-summary-title>{{summaryTitle}}</p>
+            <ul class="form-summary__list" data-summary-list>
+              {{#each errorList}}<li><a href="#{{id}}">{{message}}</a></li>{{/each}}
+            </ul>
+          </div>
+          {{else if formError}}
+          <div class="form-summary" data-form-summary tabindex="-1" role="alert">
+            <p class="form-summary__title" data-summary-title>{{formError}}</p>
+            <ul class="form-summary__list" data-summary-list></ul>
+          </div>
+          {{else}}
           {{> form-summary }}
+          {{/if}}
           <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
 
           <div class="form-field">
             <label for="k-nimi">Nimi <span class="req" aria-hidden="true">*</span></label>
-            <input id="k-nimi" name="nimi" type="text" autocomplete="name" placeholder="Mari Maasikas" required maxlength="100" aria-describedby="k-nimi-viga">
-            <p class="form-field__error" id="k-nimi-viga" hidden></p>
+            <input id="k-nimi" name="nimi" type="text" autocomplete="name" placeholder="Mari Maasikas" required maxlength="100" aria-describedby="k-nimi-viga" value="{{values.nimi}}"{{#if errors.nimi}} aria-invalid="true"{{/if}}>
+            <p class="form-field__error" id="k-nimi-viga"{{#unless errors.nimi}} hidden{{/unless}}>{{errors.nimi}}</p>
           </div>
 
           <div class="form-field">
             <label for="k-email">E-post <span class="req" aria-hidden="true">*</span></label>
-            <input id="k-email" name="email" type="email" autocomplete="email" placeholder="mari@example.com" required aria-describedby="k-email-abi k-email-viga">
+            <input id="k-email" name="email" type="email" autocomplete="email" placeholder="mari@example.com" required maxlength="254" aria-describedby="k-email-abi k-email-viga" value="{{values.email}}"{{#if errors.email}} aria-invalid="true"{{/if}}>
             <p class="form-field__help" id="k-email-abi">Vastame sellele aadressile.</p>
-            <p class="form-field__error" id="k-email-viga" hidden></p>
+            <p class="form-field__error" id="k-email-viga"{{#unless errors.email}} hidden{{/unless}}>{{errors.email}}</p>
           </div>
 
           <fieldset class="form-field" id="k-teema">
             <legend>Teema <span class="req" aria-hidden="true">*</span></legend>
             <div class="chips">
-              <label class="chip"><input type="radio" name="teema" value="uldine" required> <span>Üldine küsimus</span></label>
-              <label class="chip"><input type="radio" name="teema" value="ekspeditsioon"> <span>Ekspeditsioonil osalemine</span></label>
-              <label class="chip"><input type="radio" name="teema" value="annetamine"> <span>Annetamine</span></label>
-              <label class="chip"><input type="radio" name="teema" value="meedia"> <span>Meedia ja koostöö</span></label>
+              <label class="chip"><input type="radio" name="teema" value="uldine" required{{#if (eq values.teema "uldine")}} checked{{/if}}{{#if errors.teema}} aria-invalid="true" aria-describedby="k-teema-viga"{{/if}}> <span>Üldine küsimus</span></label>
+              <label class="chip"><input type="radio" name="teema" value="ekspeditsioon"{{#if (eq values.teema "ekspeditsioon")}} checked{{/if}}{{#if errors.teema}} aria-invalid="true" aria-describedby="k-teema-viga"{{/if}}> <span>Ekspeditsioonil osalemine</span></label>
+              <label class="chip"><input type="radio" name="teema" value="annetamine"{{#if (eq values.teema "annetamine")}} checked{{/if}}{{#if errors.teema}} aria-invalid="true" aria-describedby="k-teema-viga"{{/if}}> <span>Annetamine</span></label>
+              <label class="chip"><input type="radio" name="teema" value="meedia"{{#if (eq values.teema "meedia")}} checked{{/if}}{{#if errors.teema}} aria-invalid="true" aria-describedby="k-teema-viga"{{/if}}> <span>Meedia ja koostöö</span></label>
             </div>
-            <p class="form-field__error" id="k-teema-viga" hidden></p>
+            <p class="form-field__error" id="k-teema-viga"{{#unless errors.teema}} hidden{{/unless}}>{{errors.teema}}</p>
           </fieldset>
 
-          <div class="form-field" data-show-for-topic="ekspeditsioon" hidden>
+          <div class="form-field" data-show-for-topic="ekspeditsioon"{{#unless (eq values.teema "ekspeditsioon")}} hidden{{/unless}}>
             <label for="k-ekspeditsioon">Ekspeditsioon <span class="opt">(valikuline)</span></label>
             <select id="k-ekspeditsioon" name="ekspeditsioon">
               <option value="">Vali ekspeditsioon</option>
-              {{#each site.all}}<option value="{{slug}}">{{nimi}}</option>{{/each}}
+              {{#each site.all}}<option value="{{slug}}"{{#if (eq ../values.ekspeditsioon slug)}} selected{{/if}}>{{nimi}}</option>{{/each}}
             </select>
           </div>
 
           <div class="form-field">
             <label for="k-sonum">Sõnum <span class="req" aria-hidden="true">*</span></label>
-            <textarea id="k-sonum" name="sonum" rows="6" placeholder="Kirjuta oma küsimus siia" required minlength="10" maxlength="2000" aria-describedby="k-sonum-abi k-sonum-viga"></textarea>
+            <textarea id="k-sonum" name="sonum" rows="6" placeholder="Kirjuta oma küsimus siia" required minlength="10" maxlength="2000" aria-describedby="k-sonum-abi k-sonum-viga"{{#if errors.sonum}} aria-invalid="true"{{/if}}>{{values.sonum}}</textarea>
             <p class="form-field__help" id="k-sonum-abi">Vähemalt 10 märki.</p>
-            <p class="form-field__error" id="k-sonum-viga" hidden></p>
+            <p class="form-field__error" id="k-sonum-viga"{{#unless errors.sonum}} hidden{{/unless}}>{{errors.sonum}}</p>
           </div>
 
           <div class="form-field form-field--check">
-            <input id="k-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="k-nousolek-viga">
+            <input id="k-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="k-nousolek-viga"{{#if (eq values.nousolek "jah")}} checked{{/if}}{{#if errors.nousolek}} aria-invalid="true"{{/if}}>
             <label for="k-nousolek">Nõustun, et DeepCurrent kasutab minu andmeid ainult sellele sõnumile vastamiseks. <span class="req" aria-hidden="true">*</span></label>
-            <p class="form-field__error" id="k-nousolek-viga" hidden></p>
+            <p class="form-field__error" id="k-nousolek-viga"{{#unless errors.nousolek}} hidden{{/unless}}>{{errors.nousolek}}</p>
+          </div>
+
+          {{!-- Honeypot: hidden from people and screen readers; a bot that fills it gets a fake success. --}}
+          <div hidden aria-hidden="true">
+            <label for="k-veebileht">Veebileht</label>
+            <input id="k-veebileht" name="veebileht" type="text" tabindex="-1" autocomplete="off">
           </div>
 
           <div class="form__submit">
@@ -82,8 +104,8 @@
           <p class="form__note">Kasutame sinu nime ja e-posti ainult sellele sõnumile vastamiseks ega jaga neid kellegagi.</p>
         </form>
 
-        <div class="form-success" data-form-success tabindex="-1" hidden>
-          <p class="form-success__text" data-success-text></p>
+        <div class="form-success" data-form-success tabindex="-1"{{#if success}} role="status"{{else}} hidden{{/if}}>
+          <p class="form-success__text" data-success-text>{{success}}</p>
         </div>
       </div>
 
