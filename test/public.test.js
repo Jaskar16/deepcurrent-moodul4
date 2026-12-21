@@ -1,0 +1,125 @@
+// Public pages (module 3 views served from the database). Each test() starts its own app + DB.
+import { test } from 'node:test';
+import crypto from 'node:crypto';
+import { startTestApp, client, tokenOf, check } from './helpers.js';
+
+const NBSP = '\u00A0';
+// Expedition slugs in the order a page links them (each card/row links its slug at least once).
+const slugsIn = (html, re = /class="exp-(?:card|row)__title"[^>]*>\s*<a href="\/ekspeditsioonid\/([^/]+)\/"/g) =>
+  [...html.matchAll(re)].map((m) => m[1]);
+const slidesIn = (html) => slugsIn(html, /class="btn btn--primary slide__cta" href="\/ekspeditsioonid\/([^/]+)\/"/g);
+const optionsIn = (html, selectId) => {
+  const sel = html.match(new RegExp(`<select id="${selectId}"[\\s\\S]*?</select>`))?.[0] ?? '';
+  return [...sel.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+};
+const BY_DATE = ['hawaii-sugavrifid', 'porcupine-suvatasandik', 'mustad-suitsetajad', 'frami-vain', 'great-meteor', 'kermadeci-suvik'];
+
+test('Every public page renders from the database', async (t) => {
+  const { base } = await startTestApp(t);
+  const c = client(base);
+  const pages = [
+    ['/', 'Uuri koos meiega ookeani sügavaimaid paiku'],
+    ['/ekspeditsioonid/', 'Ekspeditsioonid 2027'],
+    ['/ekspeditsioonid/mustad-suitsetajad/', 'Mustad suitsetajad Kesk-Atlandi seljakul'],
+    ['/kontakt/', 'Kirjuta meile'],
+    ['/registreerimine/', 'Tule merele või toeta uuringuid'],
+  ];
+  for (const [p, h1] of pages) {
+    const r = await c.req(p);
+    await check(t, `GET ${p} -> 200 with its heading`, r.status === 200 && r.body.includes(h1), `${r.status}`);
+  }
+  let r = await c.req('/');
+  await check(t, 'Home: featured cards in seed order (3), popular slides (4)',
+    slugsIn(r.body).join() === 'mustad-suitsetajad,kermadeci-suvik,frami-vain' &&
+    slidesIn(r.body).join() === 'mustad-suitsetajad,kermadeci-suvik,hawaii-sugavrifid,porcupine-suvatasandik',
+    `${slugsIn(r.body)} | ${slidesIn(r.body)}`);
+  await check(t, 'Home: built M3 CSS/JS linked, hero photo from /images', /\/assets\/main-[\w-]+\.css/.test(r.body) && /\/assets\/main-[\w-]+\.js/.test(r.body) && r.body.includes('/images/01-hero-station-16x9-1200.webp'));
+  r = await c.req('/ekspeditsioonid/');
+  await check(t, 'List: all 6 by start date, count "Leitud 6 ekspeditsiooni"', slugsIn(r.body).join() === BY_DATE.join() && r.body.includes('Leitud 6 ekspeditsiooni'), slugsIn(r.body).join());
+  await check(t, 'List: numbers as "2 300 m" and "6 900 €" (no-break spaces)', r.body.includes(`<span class="num">2${NBSP}300</span>&nbsp;m`) && r.body.includes(`6${NBSP}900&nbsp;€`));
+  await check(t, 'List: images from the DB (seed WebPs, 800 + 1600)', r.body.includes('/images/expeditions/02-exp-vents-800.webp 800w, /images/expeditions/02-exp-vents-1600.webp 1600w'));
+  r = await c.req('/ekspeditsioonid/mustad-suitsetajad/');
+  await check(t, 'Detail: 3 carousel images, facts, "Vaata ka" = the next 3 by date',
+    (r.body.match(/data-carousel-slide/g) || []).length === 3 && r.body.includes('kuni 2&#x27;300') === false &&
+      r.body.includes(`kuni 2${NBSP}300&nbsp;m`) && slugsIn(r.body).join() === 'frami-vain,great-meteor,kermadeci-suvik',
+    slugsIn(r.body).join());
+  for (const p of ['/ekspeditsioonid/ei-ole-sellist/', '/ei-ole-sellist', '/ekspeditsioonid/mustad-suitsetajad/lisa/']) {
+    r = await c.req(p);
+    await check(t, `GET ${p} -> 404 with the M3 404 page`, r.status === 404 && r.body.includes('Selle lehe sügavusele me ei ulatu'), `${r.status}`);
+  }
+});
+
+test('Unpublished expeditions are hidden everywhere', async (t) => {
+  const { base, db } = await startTestApp(t);
+  db.prepare("UPDATE expeditions SET published = 0 WHERE slug = 'mustad-suitsetajad'").run();
+  const c = client(base);
+  const hidden = 'mustad-suitsetajad';
+  let r = await c.req(`/ekspeditsioonid/${hidden}/`);
+  await check(t, 'Detail of an unpublished expedition -> 404', r.status === 404, `${r.status}`);
+  r = await c.req('/');
+  await check(t, 'Home: not in the cards or the slider (slide count 3)', !slugsIn(r.body).includes(hidden) && !slidesIn(r.body).includes(hidden) && r.body.includes('Slaid 1 / 3'), `${slugsIn(r.body)} | ${slidesIn(r.body)}`);
+  r = await c.req('/ekspeditsioonid/');
+  await check(t, 'List: 5 rows, count says 5, category chip gone', slugsIn(r.body).join() === BY_DATE.filter((s) => s !== hidden).join() &&
+    r.body.includes('Leitud 5 ekspeditsiooni') && !r.body.includes('value="hudrotermaalallikad"'), slugsIn(r.body).join());
+  r = await c.req('/ekspeditsioonid/frami-vain/');
+  await check(t, 'Detail "Vaata ka" of another expedition skips it', r.status === 200 && !slugsIn(r.body).includes(hidden), slugsIn(r.body).join());
+  r = await c.req('/kontakt/');
+  await check(t, 'Contact dropdown: 5 options, not the unpublished one', optionsIn(r.body, 'k-ekspeditsioon').length === 5 && !optionsIn(r.body, 'k-ekspeditsioon').includes(hidden));
+  r = await c.req('/registreerimine/');
+  await check(t, 'Registration dropdown: 5 options, not the unpublished one', optionsIn(r.body, 'r-ekspeditsioon').length === 5 && !optionsIn(r.body, 'r-ekspeditsioon').includes(hidden));
+});
+
+test('Stored content is escaped, missing and uploaded images render', async (t) => {
+  const { base, db } = await startTestApp(t);
+  const c = client(base);
+  db.prepare("UPDATE expeditions SET name = ?, short_description = ? WHERE slug = 'frami-vain'")
+    .run('<script>alert(1)</script> Frami', '"><img src=x onerror=alert(2)>');
+  db.prepare("DELETE FROM expedition_images WHERE expedition_id = (SELECT id FROM expeditions WHERE slug = 'kermadeci-suvik')").run();
+  db.prepare(`INSERT INTO expedition_images (expedition_id, file, alt, sort, source, widths)
+    VALUES ((SELECT id FROM expeditions WHERE slug = 'great-meteor'), 'abcdefabcdefabcdefabcdef', 'Üles laaditud pilt', -1, 'upload', '600')`).run();
+  for (const p of ['/', '/ekspeditsioonid/', '/ekspeditsioonid/frami-vain/', '/ekspeditsioonid/kermadeci-suvik/', '/kontakt/']) {
+    const r = await c.req(p);
+    await check(t, `${p}: 200, script tag and attribute break-out escaped`, r.status === 200 && !r.body.includes('<script>alert(1)') && !r.body.includes('<img src=x') &&
+      (p === '/kontakt/' || p === '/ekspeditsioonid/kermadeci-suvik/' || r.body.includes('&lt;script&gt;alert(1)&lt;/script&gt;')), `${r.status}`);
+  }
+  const r = await c.req('/ekspeditsioonid/great-meteor/');
+  await check(t, 'Uploaded image (600 px only) is the first carousel image, from /uploads', r.body.includes('/uploads/expeditions/abcdefabcdefabcdefabcdef-600.webp 600w') &&
+    r.body.indexOf('abcdefabcdef') < r.body.indexOf('10-exp-seamount'));
+});
+
+test('Public forms: CSRF token, real POST routes, 403 without a token', async (t) => {
+  const { base } = await startTestApp(t);
+  const c = client(base);
+  let r = await c.req('/kontakt/');
+  const contactToken = tokenOf(r.body);
+  await check(t, 'Contact form posts to /kontakt/ with a CSRF token', r.body.includes('action="/kontakt/" method="post"') && Boolean(contactToken));
+  r = await c.req('/registreerimine/');
+  await check(t, 'Registration + donation forms post to their routes with tokens',
+    r.body.includes('action="/registreerimine/ekspeditsioon"') && r.body.includes('action="/registreerimine/annetus"') && (r.body.match(/name="_csrf"/g) || []).length === 2);
+  const token = tokenOf(r.body);
+  for (const p of ['/kontakt/', '/registreerimine/ekspeditsioon', '/registreerimine/annetus']) {
+    r = await c.req(p, { method: 'POST', form: { nimi: 'Mari' } });
+    await check(t, `POST ${p} without a token -> 403`, r.status === 403, `${r.status}`);
+    r = await c.req(p, { method: 'POST', form: { nimi: 'Mari', _csrf: 'vale' } });
+    await check(t, `POST ${p} with a wrong token -> 403`, r.status === 403, `${r.status}`);
+    r = await c.req(p, { method: 'POST', form: { nimi: 'Mari', _csrf: token } });
+    await check(t, `POST ${p} with the token -> 501 (stored in M4-3b), says nothing was saved`, r.status === 501 && r.body.includes('ei salvestatud'), `${r.status}`);
+  }
+});
+
+test('Injection-shaped URLs and the CSP', async (t) => {
+  const { base, db } = await startTestApp(t);
+  const c = client(base);
+  for (const p of ["/ekspeditsioonid/'%20OR%201=1--/", '/ekspeditsioonid/%22%3B%20DROP%20TABLE%20expeditions%3B--/', "/ekspeditsioonid/?kategooria='%20OR%201=1--&jarjesta=name;DROP"]) {
+    const r = await c.req(p);
+    await check(t, `GET ${decodeURIComponent(p)} -> no error, no SQL text`, (r.status === 404 || r.status === 200) && !/SQLITE|syntax error|no such/i.test(r.body), `${r.status}`);
+  }
+  await check(t, 'expeditions table still has 6 rows', db.prepare('SELECT COUNT(*) AS n FROM expeditions').get().n === 6);
+  const res = await fetch(`${base}/`);
+  const csp = res.headers.get('content-security-policy') ?? '';
+  const html = await res.text();
+  const inline = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const hash = crypto.createHash('sha256').update(inline).digest('base64');
+  await check(t, "CSP allows M3's one inline script by hash, no 'unsafe-inline' for scripts",
+    csp.includes(`'sha256-${hash}'`) && !/script-src[^;]*unsafe-inline/.test(csp), csp);
+});
