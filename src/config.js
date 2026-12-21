@@ -16,9 +16,21 @@ function required(name) {
   return value;
 }
 
+// TRUST_PROXY for Express's 'trust proxy': empty/unset = off; "1" or any whole number = that many proxy
+// hops; "true"/"false" as booleans; anything else (an IP, a subnet, "loopback", a comma list) as given.
+export function parseTrustProxy(value) {
+  const v = (value ?? '').trim();
+  if (v === '') return null;
+  if (/^\d+$/.test(v)) return Number(v);
+  if (v === 'true') return true;
+  if (v === 'false') return false;
+  return v;
+}
+
 export const config = {
   port: Number(process.env.PORT || 3000),
   isProduction: process.env.NODE_ENV === 'production',
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   dbFile: path.resolve(ROOT, process.env.DB_FILE || 'data/deepcurrent.db'),
   uploadsDir: path.resolve(ROOT, process.env.UPLOADS_DIR || 'uploads'),
   // Mail: SMTP when SMTP_HOST is set, otherwise .eml files in OUTBOX_DIR (src/lib/mailer.js).

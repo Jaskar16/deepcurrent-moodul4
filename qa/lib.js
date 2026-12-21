@@ -40,6 +40,7 @@ export async function startApp(extraEnv = {}) {
     UPLOADS_DIR: path.join(dir, 'uploads'),
     OUTBOX_DIR: path.join(dir, 'outbox'),
     SMTP_HOST: '',
+    TRUST_PROXY: '1', // M4-fix-B: trust proxy is off by default now; the suite plays one HTTPS proxy hop (X-Forwarded-Proto / -For)
     ENV_FILE: path.join(dir, 'none.env'), // never read the clone's own .env
     ...extraEnv,
   };
