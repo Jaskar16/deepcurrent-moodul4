@@ -18,3 +18,49 @@ document.addEventListener('submit', (e) => {
   if (success) Object.defineProperty(success, 'hidden', { configurable: true, get: () => true, set: () => {} });
   form.submit();
 });
+
+// /ekspeditsioonid/: the server filters, searches, sorts and pages (GET query string). M3's filters.js is
+// switched off on this page (the form has data-m4-filters, not data-filters), because it could only
+// hide and sort the rows of the current page. Here a changed chip, select or sort loads the query URL
+// at once (page 1); the search box waits for Enter or "Näita tulemusi". Without JS the form submits as is.
+(() => {
+  const form = document.querySelector('form[data-m4-filters]');
+  if (!form) return;
+  const toggle = form.querySelector('[data-filters-toggle]');
+  const panel = form.querySelector('[data-filters-panel]');
+  const count = document.querySelector('[data-results-count]');
+  const FOCUS_KEY = 'dc-list-focus';
+
+  const go = () => {
+    const p = new URLSearchParams();
+    for (const [k, v] of new FormData(form)) {
+      const value = String(v).trim();
+      if (value && !(k === 'jarjesta' && value === 'kuupaev')) p.set(k, value);
+    }
+    const qs = p.toString();
+    try { sessionStorage.setItem(FOCUS_KEY, '1'); } catch { /* private mode: no focus move */ }
+    location.assign(qs ? `${form.action.split('?')[0]}?${qs}` : form.action.split('?')[0]);
+  };
+
+  form.addEventListener('change', (e) => { if (e.target.name !== 'q') go(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); go(); });
+
+  // Phones: the three filters fold behind "Filtrid", as in M3.
+  if (toggle && panel) {
+    toggle.hidden = false;
+    const setOpen = (open) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      panel.classList.toggle('is-open', open);
+    };
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    matchMedia('(max-width: 47.99em)').addEventListener('change', () => setOpen(false));
+  }
+
+  // After a filter change, focus the result count (as M3 did) so a screen reader hears "Leitud N ...".
+  let moved = false;
+  try { moved = sessionStorage.getItem(FOCUS_KEY) === '1'; sessionStorage.removeItem(FOCUS_KEY); } catch { /* ignore */ }
+  if (moved && count) {
+    count.setAttribute('tabindex', '-1');
+    count.focus();
+  }
+})();

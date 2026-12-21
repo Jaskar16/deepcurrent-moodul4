@@ -6,9 +6,18 @@ import { m3Alt } from '../helpers.js';
 import { contactRouter } from './contact.js';
 import { registerRouter } from './register.js';
 
+// The sort options of M3's list page (copy-et.md), in M3's order; the values are the SORTS whitelist keys.
+const SORT_OPTIONS = [
+  ['kuupaev', 'Varaseim kuupäev'],
+  ['hind-odavam', 'Hind: odavam enne'],
+  ['hind-kallim', 'Hind: kallim enne'],
+  ['sugavus', 'Sügavus: sügavam enne'],
+  ['kestus', 'Kestus: lühem enne'],
+];
+
 const page = (view, locals = {}) => ({ layout: false, helpers: { alt: m3Alt }, ...locals });
 
-export function publicRouter(db, { mailer, contactLimit, formLimit } = {}) {
+export function publicRouter(db, { mailer, contactLimit, formLimit, listPageSize } = {}) {
   const router = express.Router();
   const data = createPublicData(db);
 
@@ -22,8 +31,19 @@ export function publicRouter(db, { mailer, contactLimit, formLimit } = {}) {
     res.render('public/home', page('home', { site: data.site() }));
   });
 
+  // Filters, search, sort and page come from the query string and are applied in SQL (src/lib/public-data.js list()).
   router.get('/ekspeditsioonid/', (req, res) => {
-    res.render('public/expeditions', page('expeditions', { site: data.site() }));
+    const list = data.list(req.query, listPageSize ? { pageSize: listPageSize } : {});
+    const st = list.state;
+    const site = {
+      ...list.site,
+      categories: list.site.categories.map((c) => ({ ...c, checked: c.key === st.kategooria })),
+      oceans: list.site.oceans.map((o) => ({ ...o, selected: o.key === st.asukoht })),
+      depthBands: list.site.depthBands.map((b) => ({ ...b, selected: b.key === st.sugavus })),
+      dayBands: list.site.dayBands.map((b) => ({ ...b, selected: b.key === st.kestus })),
+    };
+    const sorts = SORT_OPTIONS.map(([value, label]) => ({ value, label, selected: value === st.jarjesta }));
+    res.render('public/expeditions', page('expeditions', { site, list, sorts }));
   });
 
   router.get('/ekspeditsioonid/:slug/', (req, res, next) => {

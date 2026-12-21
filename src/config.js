@@ -31,6 +31,8 @@ export const config = {
   port: Number(process.env.PORT || 3000),
   isProduction: process.env.NODE_ENV === 'production',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+  // Expeditions per page on /ekspeditsioonid/ (default 6 = the seeded six on one page). A whole number 1-100.
+  listPageSize: /^\d+$/.test(process.env.LIST_PAGE_SIZE ?? '') ? Math.min(Math.max(Number(process.env.LIST_PAGE_SIZE), 1), 100) : undefined,
   dbFile: path.resolve(ROOT, process.env.DB_FILE || 'data/deepcurrent.db'),
   uploadsDir: path.resolve(ROOT, process.env.UPLOADS_DIR || 'uploads'),
   // Mail: SMTP when SMTP_HOST is set, otherwise .eml files in OUTBOX_DIR (src/lib/mailer.js).
