@@ -1,5 +1,9 @@
 // Handlebars helpers. Output is escaped by Handlebars ({{ }}), so helpers return plain strings.
+import fs from 'node:fs';
+
 const NBSP = '\u00A0';
+// Alt texts of module 3's static images (hero, mascot), copied by npm run assets.
+const M3_ALT = JSON.parse(fs.readFileSync(new URL('./lib/m3-alt-tekstid.json', import.meta.url), 'utf8')).alt;
 const dateFormat = new Intl.DateTimeFormat('et-EE', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 // "4850" -> "4 850", "12000" -> "12 000" (no-break space), like the site copy.
@@ -9,6 +13,13 @@ export function formatNumber(n) {
   if (!Number.isFinite(value)) return '';
   const sign = value < 0 ? '-' : '';
   return sign + String(Math.round(Math.abs(value))).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+}
+
+// {{alt '01-hero-station'}} in the module 3 Home template. Registered for the public views only
+// (src/routes/public.js), because the admin views use {{alt}} as an image's own alt field.
+export function m3Alt(key) {
+  if (!(key in M3_ALT)) throw new Error(`No alt text for ${key}`);
+  return M3_ALT[key];
 }
 
 export const helpers = {
@@ -23,4 +34,8 @@ export const helpers = {
   add: (a, b) => Number(a) + Number(b),
   // Upload slots on the image form: image_1 .. image_3.
   slots: () => [1, 2, 3],
+  // Used by the module 3 templates and partials.
+  inc: (i) => Number(i) + 1,
+  gt: (a, b) => a > b,
+
 };

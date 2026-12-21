@@ -57,7 +57,7 @@ docker compose up --build              # http://localhost:3000
 | `npm start` | Starts the server (`src/server.js`) |
 | `npm run migrate` | Runs new `migrations/NNN_*.sql` files in order, each in a transaction |
 | `npm run seed` | Loads `seed/expeditions.json`, creates/updates the admin and copies the seed images; safe to run again (uploaded images are kept) |
-| `npm run assets` | Copies only the seed images: the 800 + 1600 px WebPs from `../moodul2/optimized` (or `ASSETS_SRC` in `.env`) into `public/images/expeditions/` |
+| `npm run assets` | Copies the seed images (the 800 + 1600 px WebPs from `../moodul2/optimized` or `ASSETS_SRC` into `public/images/expeditions/`, git-ignored) **and** the module 3 front-end from `../moodul3/dist` (or `M3_DIST`): see "Public pages" below. `npm run assets -- --no-site` copies only the seed images |
 | `npm test` | Integration tests (`node --test`, files in `test/`). Every test starts its own app on a throwaway database and uploads folder, so one failure never stops the others. Covers login, CSRF, guard, rate limit, password hashing, SQL parameters, create/edit/delete, uploads, sessions surviving a restart, the missing-secret refusal, the health check and the dump. `npm run smoke` is the same |
 | `npm run dump` | Writes `docs/dump.sql` from a fresh migrate + seed |
 
@@ -71,9 +71,34 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 - `src/` app: `app.js` (app factory), `server.js`, `routes/` (`admin.js`, `admin-expeditions.js`, `admin-images.js`), `middleware/` (session, CSRF, admin guard), `lib/` (`slug.js`, `images.js`), `validation.js`, `helpers.js` (Handlebars: numbers as "4 850 m", "4 900 €")
 - `public/` admin CSS; `public/images/expeditions/` seed images (copied, git-ignored)
 - `uploads/expeditions/` images uploaded in the admin (git-ignored, created on first upload)
-- `views/` Handlebars layouts and views
+- `views/` Handlebars layouts and views: `admin/`, `public/` (module 3 pages), `partials/` (M3 partials are generated copies)
 - `docs/` stack choice (`valik.md`) and the database dump (`dump.sql`)
 - `Dockerfile`, `docker-compose.yml`, `.dockerignore`: the Docker path
+
+## Public pages (module 3 views on the back-end)
+| Route | View | What |
+|---|---|---|
+| `GET /` | `views/public/home.hbs` | Home: featured cards, popular slider, from the database |
+| `GET /ekspeditsioonid/` | `views/public/expeditions.hbs` | All published expeditions by start date; M3's JS filters and sorts them in the browser |
+| `GET /ekspeditsioonid/:slug/` | `views/public/expedition.hbs` | Detail page with the image carousel (images from `expedition_images`, in their admin order) and "Vaata ka" (the next three by date). Unknown or unpublished slug: 404 |
+| `GET /kontakt/` | `views/public/contact.hbs` | Contact form (CSRF token; starts the 2 h session cookie) |
+| `GET /registreerimine/` | `views/public/register.hbs` | Registration (`#ekspeditsioon`) and donation (`#annetus`) forms (CSRF tokens) |
+| `POST /kontakt/`, `POST /registreerimine/ekspeditsioon`, `POST /registreerimine/annetus` | | The forms' final routes. CSRF is checked first (403 without a valid token); saving the data is the next step (M4-3b), until then **501** "nothing was saved" |
+| anything else | `views/public/not-found.hbs` | M3's 404 page, status 404 (`/admin/...` keeps the plain admin 404) |
+
+Only **published** expeditions ever reach these pages (`src/lib/public-data.js` reads `WHERE published = 1`): cards, slider, list, counts, filter options, "Vaata ka", the form dropdowns and the detail page.
+
+**How the views stay identical to module 3.** The page templates in `views/public/` are copies of the M3 sources (`index.html`, `ekspeditsioonid/index.html`, `src/pages/expedition.html`, `kontakt/`, `registreerimine/`, `404.html`) with three changes: the `<head>` asset block is the `head-assets` partial, the forms got `action` + a hidden `_csrf` field, and comments. `src/lib/public-data.js` turns the database rows into the same view object M3's `vite.config.js` built from its JSON (Estonian keys, "4 850" numbers, date ranges, depth zones), so the shared partials render unchanged. Expedition pictures come from the database (`views/partials/picture.hbs` is M4's own: WebP 800/1600 for seed images, the uploaded widths for uploads; no picture = an empty frame).
+
+**Assets step (committed copies, refreshed by a script).** `npm run assets` copies from `../moodul3/dist` (build it there first: `cd ../moodul3 && npm ci && npm run build`):
+- `public/assets/` (the hashed CSS/JS bundle and the hero-sonar chunk, old files removed first), `public/fonts/`, `public/brand/`, the favicons and `site.webmanifest`
+- the static images the markup uses (`01-hero-station-*`, `06-mascot-seahorse-*`, `07-texture-*`) into `public/images/`
+- `views/partials/head-assets.hbs`, generated from `dist/index.html` (the hashed file names) + `<script src="/js/m4.js">`
+- the M3 partials `header`, `footer`, `logo`, `gauge`, `exp-card`, `exp-row`, `depth-scale`, `form-summary`, plus `src/lib/depth.js` and `src/lib/m3-alt-tekstid.json`
+
+Why committed copies and not only a copy step: moodul4 then runs on its own (a zip or a clean clone needs no moodul3 build), and the tests are deterministic. Why still a script: when module 3 changes (the hero effect is still open), rebuild M3, run `npm run assets` once and commit; nothing is edited by hand. Don't edit the generated files; edit M3 and copy again.
+
+**M4 additions on top of M3's script.** `public/js/m4.js`: M3's `forms.js` checks the fields and then only pretended to send. In M4, when M3 finds no errors, `m4.js` submits the form for real (`form.submit()`) and switches off M3's fake success step. Without JS the browser's own checks run and the form POSTs normally. The CSP allows M3's one inline script (the `no-js` → `js` swap) by its SHA-256 hash (computed from `head-assets.hbs` at start), so scripts stay `'self'` only.
 
 ## Admin guide: expeditions and images
 Log in at `/admin`. The dashboard lists every expedition with **Muuda** (edit) and **Kustuta** (delete) links.
@@ -109,4 +134,5 @@ Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/li
 - M4-1: database, seed, admin login/logout, dashboard.
 - M4-2: expedition create/edit/delete, image upload/reorder/remove, number format, smoke checks for all of it.
 - M4-4: `node --test` integration tests, sessions in SQLite (a restart keeps the admin logged in), Dockerfile + compose (build not yet run), GitHub Actions workflow (not run on GitHub yet), install guide, `docs/dump.sql`.
-- Next: public pages from module 3, contact and registration forms.
+- M4-3a: public pages from module 3 served from the database (Home, list, detail, contact, registration, 404), forms with CSRF tokens posting to their final routes (501 until M4-3b), `npm run assets` copies the M3 build.
+- Next (M4-3b): storing the contact messages, registrations and donations.

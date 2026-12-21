@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="et" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registreeru või anneta – DeepCurrent</title>
+  <meta name="description" content="Registreeru süvamere ekspeditsioonile osalejaks või toeta uuringuid ühekordse või igakuise annetusega.">
+{{> head-assets }}
+</head>
+<body class="page-light">
+  {{> header light=true }}
+
+  <main id="sisu" tabindex="-1">
+    <div class="wrap page-intro">
+      <nav class="crumbs" aria-label="Rajariba">
+        <ol>
+          <li><a href="/">Avaleht</a></li>
+          <li><a href="/registreerimine/" aria-current="page">Registreerimine</a></li>
+        </ol>
+      </nav>
+      <h1 class="page-title">Tule merele või toeta uuringuid</h1>
+      <p class="page-lead">Vali, kas tahad ise ekspeditsioonil osaleda või toetada süvamere uuringuid annetusega.</p>
+      <nav class="part-links" aria-label="Lehe osad">
+        <a class="btn btn--ghost" href="#ekspeditsioon">Registreeru ekspeditsioonile</a>
+        <a class="btn btn--ghost" href="#annetus">Anneta uuringutele</a>
+      </nav>
+      <p class="study-note">See on õppetöö jaoks tehtud leht. Registreerimisi ja makseid päriselt ei tehta ning raha ei liigu.</p>
+    </div>
+
+    {{!-- M4: copied from moodul3/registreerimine/index.html. The forms post to /registreerimine/ekspeditsioon and
+         /registreerimine/annetus with a CSRF token; M3's forms.js validates first, public/js/m4.js then submits for real. --}}
+    <section class="form-section" id="ekspeditsioon" aria-labelledby="reg-title" tabindex="-1">
+      <div class="wrap">
+        <div class="form-section__head">
+          <h2 id="reg-title">Registreeru ekspeditsioonile</h2>
+          <p class="form-section__lead">Täida vorm ja saadame sulle 2 tööpäeva jooksul kinnituse, makse- ja reisijuhised.</p>
+        </div>
+
+        <div class="form-layout">
+          <div class="form-block" data-form-block>
+            <form class="form" id="registreerimisvorm" action="/registreerimine/ekspeditsioon" method="post" data-form="register">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              {{> form-summary }}
+              <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
+
+              <div class="form-field">
+                <label for="r-ekspeditsioon">Ekspeditsioon <span class="req" aria-hidden="true">*</span></label>
+                <select id="r-ekspeditsioon" name="ekspeditsioon" required aria-describedby="r-ekspeditsioon-viga">
+                  <option value="">Vali ekspeditsioon</option>
+                  {{#each site.all}}<option value="{{slug}}" data-name="{{nimi}}" data-date="{{dateText}}" data-price="{{hind_eur}}" data-seats="{{kohti_vabu}}"{{#if full}} disabled{{/if}}>{{nimi}}{{#if full}} – Kohad on täis{{/if}}</option>{{/each}}
+                </select>
+                <p class="form-field__error" id="r-ekspeditsioon-viga" hidden></p>
+              </div>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="r-kuupaev">Kuupäev</label>
+                  <input id="r-kuupaev" name="kuupaev" type="text" readonly aria-describedby="r-kuupaev-abi" data-reg-date>
+                  <p class="form-field__help" id="r-kuupaev-abi">Igal ekspeditsioonil on üks kindel kuupäev.</p>
+                </div>
+                <div class="form-field">
+                  <label for="r-osalejad">Osalejate arv <span class="req" aria-hidden="true">*</span></label>
+                  <input id="r-osalejad" name="osalejad" type="number" inputmode="numeric" min="1" max="4" step="1" value="1" required aria-describedby="r-osalejad-abi r-osalejad-viga">
+                  <p class="form-field__help" id="r-osalejad-abi" data-seats-help hidden></p>
+                  <p class="form-field__error" id="r-osalejad-viga" hidden></p>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="r-nimi">Ees- ja perekonnanimi <span class="req" aria-hidden="true">*</span></label>
+                <input id="r-nimi" name="nimi" type="text" autocomplete="name" placeholder="Mari Maasikas" required maxlength="100" aria-describedby="r-nimi-abi r-nimi-viga">
+                <p class="form-field__help" id="r-nimi-abi">Nagu passis.</p>
+                <p class="form-field__error" id="r-nimi-viga" hidden></p>
+              </div>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="r-email">E-post <span class="req" aria-hidden="true">*</span></label>
+                  <input id="r-email" name="email" type="email" autocomplete="email" placeholder="mari@example.com" required aria-describedby="r-email-viga">
+                  <p class="form-field__error" id="r-email-viga" hidden></p>
+                </div>
+                <div class="form-field">
+                  <label for="r-telefon">Telefon <span class="opt">(valikuline)</span></label>
+                  <input id="r-telefon" name="telefon" type="tel" autocomplete="tel" placeholder="+372 000 0001" pattern="\+[0-9][0-9 ]{6,17}" aria-describedby="r-telefon-abi r-telefon-viga">
+                  <p class="form-field__help" id="r-telefon-abi">Helistame ainult siis, kui reisi plaan muutub.</p>
+                  <p class="form-field__error" id="r-telefon-viga" hidden></p>
+                </div>
+              </div>
+
+              <fieldset class="form-field" id="r-kogemus" aria-describedby="r-kogemus-abi">
+                <legend>Varasem kogemus merel <span class="req" aria-hidden="true">*</span></legend>
+                <p class="form-field__help" id="r-kogemus-abi">Kõik tasemed on oodatud. Küsime, et paigutada sind sobivasse vahetusse.</p>
+                <div class="options">
+                  <label class="option"><input type="radio" name="kogemus" value="algaja" required> <span><strong>Algaja</strong> – pole laeval töötanud</span></label>
+                  <label class="option"><input type="radio" name="kogemus" value="moningane"> <span><strong>Mõningane</strong> – olen olnud pikemal merereisil</span></label>
+                  <label class="option"><input type="radio" name="kogemus" value="kogenud"> <span><strong>Kogenud</strong> – mul on teadus-, mere- või sukeldumistaust</span></label>
+                </div>
+                <p class="form-field__error" id="r-kogemus-viga" hidden></p>
+              </fieldset>
+
+              <div class="form-field">
+                <label for="r-markus">Lisainfo <span class="opt">(valikuline)</span></label>
+                <textarea id="r-markus" name="markus" rows="3" maxlength="2000" placeholder="Nt toitumise erisoovid või terviseküsimused"></textarea>
+              </div>
+
+              <div class="form-field form-field--check">
+                <input id="r-vanus" name="vanus" type="checkbox" value="jah" required aria-describedby="r-vanus-viga">
+                <label for="r-vanus">Kinnitan, et olen vähemalt 18-aastane. <span class="req" aria-hidden="true">*</span></label>
+                <p class="form-field__error" id="r-vanus-viga" hidden></p>
+              </div>
+              <div class="form-field form-field--check">
+                <input id="r-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="r-nousolek-viga">
+                <label for="r-nousolek">Nõustun, et DeepCurrent kasutab minu andmeid registreerimise korraldamiseks. <span class="req" aria-hidden="true">*</span></label>
+                <p class="form-field__error" id="r-nousolek-viga" hidden></p>
+              </div>
+
+              {{!-- M3-C2 (W1): phones/tablets see the total right before the button (the summary panel sits below the form there); hidden from 64em, where the panel is beside the form --}}
+              <p class="form__total" data-sum-inline-row><span class="form__total-label">Kokku</span> <span class="num form__total-value" data-sum-inline>–</span></p>
+              <div class="form__submit">
+                <button class="btn btn--primary" type="submit" data-busy-text="Saadan…">Registreeru</button>
+              </div>
+            </form>
+
+            <div class="form-success" data-form-success tabindex="-1" hidden>
+              <p class="form-success__text" data-success-text></p>
+              <p class="form-success__actions">
+                <a class="btn btn--ghost" href="/ekspeditsioonid/">Tagasi ekspeditsioonide juurde</a>
+                <a class="btn btn--ghost" href="#annetus">Anneta uuringutele</a>
+              </p>
+            </div>
+          </div>
+
+          <aside class="side-panel side-panel--sticky" aria-labelledby="kokkuvote-title">
+            <h3 id="kokkuvote-title" class="visually-hidden">Hinnakokkuvõte</h3>
+            <dl class="side-panel__list side-panel__list--summary" data-reg-summary>
+              <div><dt>Ekspeditsioon</dt><dd data-sum-name>–</dd></div>
+              <div><dt>Kuupäev</dt><dd data-sum-date>–</dd></div>
+              <div><dt>Osalejaid</dt><dd data-sum-count>1</dd></div>
+              <div class="side-panel__total"><dt>Kokku</dt><dd><span class="num" data-sum-total>–</span></dd></div>
+            </dl>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-section form-section--deeper" id="annetus" aria-labelledby="ann-title" tabindex="-1">
+      <div class="wrap">
+        <div class="form-section__head">
+          <h2 id="ann-title">Anneta uuringutele</h2>
+          <p class="form-section__lead">Kõik ei saa merele minna, aga igaüks saab aidata. Annetused katavad laboritööd, proovide analüüsi ja andmete avaldamist.</p>
+        </div>
+
+        <div class="form-block form-block--wide" data-form-block>
+          <form class="form" id="annetusvorm" action="/registreerimine/annetus" method="post" data-form="donate">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            {{> form-summary }}
+            <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
+
+            <fieldset class="form-field" id="a-summa">
+              <legend class="visually-hidden">Summa</legend>
+              <div class="amounts">
+                <label class="amount"><input type="radio" name="summa" value="25" required> <span><span class="amount__value num">25&nbsp;€</span> <span class="amount__text">Ühe süvamere isendi pildistamine ja kirjeldamine laboris</span></span></label>
+                <label class="amount"><input type="radio" name="summa" value="60"> <span><span class="amount__value num">60&nbsp;€</span> <span class="amount__text">Ühe setteproovi sõelumine ja sorteerimine</span></span></label>
+                <label class="amount"><input type="radio" name="summa" value="150"> <span><span class="amount__value num">150&nbsp;€</span> <span class="amount__text">Ühe proovi DNA-analüüs liigi määramiseks</span></span></label>
+                <label class="amount"><input type="radio" name="summa" value="400"> <span><span class="amount__value num">400&nbsp;€</span> <span class="amount__text">Ühe sukeldumispäeva video arhiveerimine ja avalikuks tegemine</span></span></label>
+                <label class="amount amount--other"><input type="radio" name="summa" value="muu" data-other-amount> <span><span class="amount__value">Muu summa</span></span></label>
+              </div>
+              <p class="form-field__error" id="a-summa-viga" hidden></p>
+            </fieldset>
+
+            <div class="form-field form-field--narrow" data-other-field>
+              <label for="a-muu">Summa eurodes</label>
+              <input id="a-muu" name="muu_summa" type="text" inputmode="decimal" autocomplete="transaction-amount" placeholder="Nt 40" aria-describedby="a-muu-abi a-muu-viga">
+              <p class="form-field__help" id="a-muu-abi">5 kuni 10 000 €.</p>
+              <p class="form-field__error" id="a-muu-viga" hidden></p>
+            </div>
+
+            <fieldset class="form-field" id="a-sagedus">
+              <legend>Annetuse sagedus <span class="req" aria-hidden="true">*</span></legend>
+              <div class="options options--row">
+                <label class="option"><input type="radio" name="sagedus" value="uhekordne" required> <span><strong>Ühekordne</strong></span></label>
+                <label class="option"><input type="radio" name="sagedus" value="igakuine" aria-describedby="a-igakuine-abi"> <span><strong>Igakuine</strong> <span class="option__help" id="a-igakuine-abi">Igakuise annetuse saad igal ajal lõpetada.</span></span></label>
+              </div>
+              <p class="form-field__error" id="a-sagedus-viga" hidden></p>
+            </fieldset>
+
+            <div class="form-row">
+              <div class="form-field">
+                <label for="a-nimi">Nimi <span class="opt">(valikuline)</span></label>
+                <input id="a-nimi" name="nimi" type="text" autocomplete="name" maxlength="100" aria-describedby="a-nimi-abi">
+                <p class="form-field__help" id="a-nimi-abi">Jäta tühjaks, kui soovid annetada anonüümselt.</p>
+              </div>
+              <div class="form-field">
+                <label for="a-email">E-post <span class="req" aria-hidden="true">*</span></label>
+                <input id="a-email" name="email" type="email" autocomplete="email" required aria-describedby="a-email-abi a-email-viga">
+                <p class="form-field__help" id="a-email-abi">Saadame sinna aitäh-kirja ja kinnituse.</p>
+                <p class="form-field__error" id="a-email-viga" hidden></p>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="a-sonum">Sõnum meeskonnale <span class="opt">(valikuline)</span></label>
+              <textarea id="a-sonum" name="sonum" rows="3" maxlength="2000"></textarea>
+            </div>
+
+            <div class="form-field form-field--check">
+              <input id="a-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="a-nousolek-viga">
+              <label for="a-nousolek">Nõustun, et DeepCurrent kasutab minu andmeid annetuse kinnitamiseks. <span class="req" aria-hidden="true">*</span></label>
+              <p class="form-field__error" id="a-nousolek-viga" hidden></p>
+            </div>
+
+            <div class="form__submit">
+              <button class="btn btn--coral" type="submit" data-busy-text="Saadan…" data-donate-button>Anneta</button>
+              <p class="form__note">Päris makset ei toimu: see on õppetöö jaoks tehtud leht.</p>
+            </div>
+          </form>
+
+          <div class="form-success" data-form-success tabindex="-1" hidden>
+            <p class="form-success__text" data-success-text></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {{> footer }}
+</body>
+</html>
