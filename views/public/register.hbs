@@ -138,7 +138,10 @@
             </div>
           </div>
 
-          <aside class="side-panel side-panel--sticky" aria-labelledby="kokkuvote-title">
+          {{!-- After a successful registration the form is hidden, so its price summary is too. The M3 CSS gives
+                .side-panel display:grid, which beats [hidden]; the class is left off while hidden. The dl stays
+                in the page because the M3 script fills it on load. --}}
+          <aside{{#if reg.success}} hidden{{else}} class="side-panel side-panel--sticky"{{/if}} aria-labelledby="kokkuvote-title">
             <h3 id="kokkuvote-title" class="visually-hidden">Hinnakokkuvõte</h3>
             <dl class="side-panel__list side-panel__list--summary" data-reg-summary>
               <div><dt>Ekspeditsioon</dt><dd data-sum-name>–</dd></div>

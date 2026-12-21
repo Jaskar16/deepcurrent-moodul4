@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startTestApp, client, tokenOf, check, MAIL_TO } from './helpers.js';
+import { TAKE_SEATS_SQL } from '../src/routes/register.js';
 
 const VALID = {
   ekspeditsioon: 'kermadeci-suvik',
@@ -178,4 +179,38 @@ test('Registration + donation: rate limit per IP -> 429, nothing stored', async 
   await check(t, '3 x 422, then 429', statuses.join(',') === '422,422,422,429', statuses.join(','));
   await check(t, 'A valid POST over the limit -> 429 with the message, values kept, no row', r.status === 429 &&
     r.body.includes('Liiga palju katseid lühikese aja jooksul.') && r.body.includes('value="Mari Maasikas"') && rows(db).length === 0, `${r.status}`);
+});
+
+// The price summary aside (data-reg-summary) belongs to the form: shown with the form, hidden with it after a success.
+const summaryAside = (html) => html.match(/<aside([^>]*)aria-labelledby="kokkuvote-title"[^>]*>/)?.[1];
+const asideShown = (html) => { const a = summaryAside(html); return a !== undefined && !/\bhidden\b/.test(a) && a.includes('class="side-panel side-panel--sticky"'); };
+const asideHidden = (html) => { const a = summaryAside(html); return a !== undefined && /\bhidden\b/.test(a) && !a.includes('side-panel'); };
+
+test('Registration: the price summary panel shows with the form and is hidden after a success', async (t) => {
+  const { base } = await startTestApp(t);
+  const { c, token } = await formPage(base);
+  let r = await c.req('/registreerimine/');
+  await check(t, 'Form page: summary aside shown (side-panel, not hidden), its fields in the page', asideShown(r.body) && r.body.includes('data-reg-summary'), summaryAside(r.body));
+  r = await c.req(URL, { method: 'POST', form: { ...VALID, osalejad: '9', _csrf: token } });
+  await check(t, 'Error page (422): summary aside still shown', r.status === 422 && asideShown(r.body), `${r.status} ${summaryAside(r.body)}`);
+  r = await c.req(URL, { method: 'POST', form: { ...VALID, _csrf: token } });
+  r = await c.req('/registreerimine/');
+  await check(t, 'Success page: summary aside hidden (no side-panel class, which would override [hidden]); dl kept for the M3 script',
+    r.body.includes('Registreerimine on vastu võetud') && asideHidden(r.body) && r.body.includes('data-reg-summary'), summaryAside(r.body));
+});
+
+test('Registration: the SQL seat guard alone refuses more seats than are free (pre-checks bypassed)', async (t) => {
+  const { db } = await startTestApp(t);
+  const exp = db.prepare("SELECT id, seats_free FROM expeditions WHERE slug = 'kermadeci-suvik'").get();
+  const take = db.prepare(TAKE_SEATS_SQL);
+  // Runs the booking's UPDATE directly, without book()'s sold-out / too-many checks in front of it.
+  const run = (n) => { try { return take.run({ id: exp.id, n }).changes; } catch (e) { return `threw ${e.code}`; } };
+  const left = () => db.prepare('SELECT seats_free AS n FROM expeditions WHERE id = ?').get(exp.id).n;
+  const tooMany = run(exp.seats_free + 1);
+  await check(t, `${exp.seats_free + 1} seats when ${exp.seats_free} are free -> 0 rows changed (refused by the WHERE guard, no error), seats unchanged`,
+    exp.seats_free === 3 && tooMany === 0 && left() === 3, `changes ${tooMany}, seats ${left()}`);
+  const exact = run(3);
+  await check(t, 'Exactly the free seats -> 1 row changed, 0 left', exact === 1 && left() === 0, `changes ${exact}, seats ${left()}`);
+  const more = run(1);
+  await check(t, 'One more at 0 free -> 0 rows changed, still 0', more === 0 && left() === 0, `changes ${more}, seats ${left()}`);
 });
