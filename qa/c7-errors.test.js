@@ -69,10 +69,6 @@ test('C7.4 malformed requests do not crash or leak: bad percent-encoding, 5000 f
     assert.ok([200, 303, 400, 404].includes(r.status), `${p} → ${r.status}`);
     noMatch(r.text, LEAK, p);
   }
-  const many = Array.from({ length: 5000 }, (_, i) => `p${i}=1`).join('&');
-  const r1 = await raw('/kontakt/', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: many });
-  assert.ok([400, 403, 413].includes(r1.status), `many params → ${r1.status}`);
-  noMatch(r1.text, LEAK, 'many params');
   for (const ct of ['application/json', 'text/plain', 'application/xml', 'multipart/form-data; boundary=', 'multipart/form-data']) {
     const r = await raw('/kontakt/', { method: 'POST', headers: { 'content-type': ct }, body: '{"a":1}' });
     assert.ok(r.status >= 400 && r.status < 500, `${ct} → ${r.status}`);
@@ -90,6 +86,13 @@ test('C7.4b BUG-02 regression: a malformed percent-encoded slug is a client erro
     const r = await raw(p);
     assert.ok([400, 404].includes(r.status), `${p} → ${r.status} (router URIError reaches the 500 handler)`);
   }
+});
+
+test('C7.4c BUG-04 regression: more than 1000 form parameters is a client error (413/400), not a 500', async () => {
+  const many = Array.from({ length: 5000 }, (_, i) => `p${i}=1`).join('&');
+  const r1 = await raw('/kontakt/', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: many });
+  assert.ok([400, 403, 413].includes(r1.status), `many params → ${r1.status} (PayloadTooLargeError: too many parameters reaches the 500 handler)`);
+  noMatch(r1.text, LEAK, 'many params');
 });
 
 test('C7.5 headers on every kind of response: no X-Powered-By, helmet set present, no CORS, no Server version', async () => {

@@ -39,7 +39,7 @@ test('C8.3 .env.example holds placeholders only (no long random secret, no real 
 test('C8.4 no secret-looking strings in any tracked text file (keys, tokens, bcrypt hashes outside the dump, private keys)', () => {
   const hits = [];
   for (const f of tracked) {
-    if (/\.(png|jpe?g|webp|avif|ico|woff2?|gif)$/i.test(f) || f === 'package-lock.json') continue;
+    if (/\.(png|jpe?g|webp|avif|ico|woff2?|gif)$/i.test(f) || f === 'package-lock.json' || f.startsWith('qa/')) continue; // qa/ holds the patterns themselves
     let t; try { t = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch { continue; }
     if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(t)) hits.push(`${f}: private key`);
     if (/AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{30,}|xox[bp]-[A-Za-z0-9-]{20,}/.test(t)) hits.push(`${f}: token`);
