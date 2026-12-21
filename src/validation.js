@@ -193,3 +193,98 @@ export function validateContact(body = {}) {
   // zod reports min(1) and min(10) together for an empty message: keep the first one per field.
   return { errors: fieldErrors(parsed.error) };
 }
+
+// ---------- Registration (public) ----------
+// Messages from copy-et.md 5.1, the same ones module 3's forms.js shows in the browser.
+// Whether the expedition exists, is published and has seats is checked against the database in the
+// route (inside the booking transaction), never taken from the form.
+export const EXPERIENCE = { algaja: 'Algaja', moningane: 'Mõningane', kogenud: 'Kogenud' };
+const PHONE = /^\+[0-9][0-9 ]{6,17}$/; // + country code, 7–15 digits (same as forms.js)
+const digitCount = (s) => s.replace(/\D/g, '').length;
+const emailField = z.preprocess(
+  (v) => str(v).trim(),
+  z
+    .string()
+    .min(1, 'Kirjuta oma e-posti aadress.')
+    .max(254, 'Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')
+    .regex(CONTACT_EMAIL, 'Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')
+);
+const longText = (max, message) => z.preprocess((v) => str(v).replace(/\r\n?/g, '\n').trim(), z.string().max(max, message));
+
+const registrationFields = z.object({
+  ekspeditsioon: z.preprocess((v) => str(v).trim(), z.string().min(1, 'Vali ekspeditsioon.').max(120, 'Vali ekspeditsioon.')),
+  osalejad: z.preprocess(
+    (v) => str(v).trim(),
+    z.string().regex(/^[1-4]$/, 'Osalejate arv peab olema 1 kuni 4.').transform(Number)
+  ),
+  nimi: z.preprocess(
+    (v) => str(v).trim(),
+    z
+      .string()
+      .min(1, 'Kirjuta oma ees- ja perekonnanimi.')
+      .max(100, 'Nimi võib olla kuni 100 märki.')
+      .regex(NO_LINE_BREAK, 'Nimi peab olema ühel real.')
+  ),
+  email: emailField,
+  telefon: z.preprocess(
+    (v) => str(v).trim(),
+    z
+      .string()
+      .refine((s) => s === '' || (PHONE.test(s) && digitCount(s) >= 7 && digitCount(s) <= 15),
+        'Kontrolli telefoninumbrit. Kasuta riigikoodiga kuju, näiteks +372 000 0001.')
+      .transform((s) => s || null)
+  ),
+  kogemus: z.preprocess((v) => str(v), z.enum(Object.keys(EXPERIENCE), { error: 'Vali oma kogemuse tase.' })),
+  markus: longText(2000, 'Lisainfo võib olla kuni 2 000 märki.').transform((s) => s || null),
+  vanus: z.literal('jah', { error: 'Ekspeditsioonidel saavad osaleda vähemalt 18-aastased.' }),
+  nousolek: z.literal('jah', { error: 'Registreerumiseks märgi nõusoleku kast.' }),
+});
+
+export function validateRegistration(body = {}) {
+  const parsed = registrationFields.safeParse(body);
+  return parsed.success ? { data: parsed.data } : { errors: fieldErrors(parsed.error) };
+}
+
+// ---------- Donation (public) ----------
+// copy-et.md 5.2. A card (25/60/150/400 €) or "Muu summa" + an own amount 5 .. 10 000 € (cents allowed,
+// "40,50" or "40.50", as forms.js). Returns the amount in cents. No payment is made anywhere.
+export const DONATION_PRESETS = ['25', '60', '150', '400'];
+export const FREQUENCIES = { uhekordne: 'once', igakuine: 'monthly' };
+const AMOUNT_MISSING = 'Vali summa või kirjuta oma summa.';
+
+function amountCents(body, ctx) {
+  const choice = str(body.summa);
+  if (DONATION_PRESETS.includes(choice)) return Number(choice) * 100;
+  if (choice !== 'muu') return ctx.addIssue({ code: 'custom', path: ['summa'], message: AMOUNT_MISSING });
+  const raw = str(body.muu_summa).replace(/\s/g, '').replace(',', '.');
+  const issue = (message) => ctx.addIssue({ code: 'custom', path: ['muu_summa'], message });
+  if (!raw) return issue(AMOUNT_MISSING);
+  if (raw.length > 12 || !/^\d+(\.\d{1,2})?$/.test(raw)) return issue('Kirjuta summa numbritega, näiteks 40.');
+  const cents = Math.round(Number(raw) * 100);
+  if (cents < 500) return issue('Väikseim annetus on 5 €.');
+  if (cents > 1000000) return issue('Suurim annetus selles vormis on 10 000 €. Suurema toetuse jaoks kirjuta meile.');
+  return cents;
+}
+
+const donationFields = z.object({
+  sagedus: z.preprocess((v) => str(v), z.enum(Object.keys(FREQUENCIES), { error: 'Vali, kas annetus on ühekordne või igakuine.' })),
+  nimi: z.preprocess(
+    (v) => str(v).trim(),
+    z.string().max(100, 'Nimi võib olla kuni 100 märki.').regex(NO_LINE_BREAK, 'Nimi peab olema ühel real.').transform((s) => s || null)
+  ),
+  email: emailField,
+  sonum: longText(2000, 'Sõnum võib olla kuni 2 000 märki.').transform((s) => s || null),
+  nousolek: z.literal('jah', { error: 'Annetamiseks märgi nõusoleku kast.' }),
+});
+
+export function validateDonation(body = {}) {
+  const errors = {};
+  let cents;
+  // The amount first, so its message comes first in the summary (page order).
+  const amount = z.any().transform((_, ctx) => amountCents(body, ctx)).safeParse(null);
+  if (amount.success) cents = amount.data;
+  else Object.assign(errors, fieldErrors(amount.error));
+  const parsed = donationFields.safeParse(body);
+  if (!parsed.success) Object.assign(errors, fieldErrors(parsed.error));
+  return Object.keys(errors).length ? { errors } : { data: { ...parsed.data, cents, frequency: FREQUENCIES[parsed.data.sagedus] } };
+}

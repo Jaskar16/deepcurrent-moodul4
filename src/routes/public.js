@@ -2,13 +2,13 @@
 // Only published expeditions are read (src/lib/public-data.js). Each page is a full HTML document (layout: false).
 import express from 'express';
 import { createPublicData } from '../lib/public-data.js';
-import { csrfLocals } from '../middleware/csrf.js';
 import { m3Alt } from '../helpers.js';
 import { contactRouter } from './contact.js';
+import { registerRouter } from './register.js';
 
 const page = (view, locals = {}) => ({ layout: false, helpers: { alt: m3Alt }, ...locals });
 
-export function publicRouter(db, { mailer, contactLimit } = {}) {
+export function publicRouter(db, { mailer, contactLimit, formLimit } = {}) {
   const router = express.Router();
   const data = createPublicData(db);
 
@@ -34,20 +34,8 @@ export function publicRouter(db, { mailer, contactLimit } = {}) {
 
   // The forms carry a CSRF token, so these pages start a session (cookie dc.sid, 2 h).
   router.use(contactRouter(db, { data, page, mailer, ...(contactLimit ? { limit: contactLimit } : {}) }));
-  router.get('/registreerimine/', csrfLocals, (req, res) => {
-    res.render('public/register', page('register', { site: data.site() }));
-  });
-
-  // The registration and donation forms post here. The CSRF check runs first (app.js, 403 without a
-  // valid token); storing registrations and donations is the next step (M4-3c): until then 501.
-  const notYet = (req, res) => {
-    res.status(501).render('error', {
-      title: 'Vormi saatmine ei tööta veel',
-      message: 'Vormi andmeid ei salvestatud: selle vormi vastuvõtmine valmib järgmises etapis (M4-3c).',
-    });
-  };
-  router.post('/registreerimine/ekspeditsioon', notYet);
-  router.post('/registreerimine/annetus', notYet);
+  // Registration + donation (src/routes/register.js).
+  router.use(registerRouter(db, { data, page, mailer, ...(formLimit ? { limit: formLimit } : {}) }));
 
   return router;
 }
