@@ -31,7 +31,8 @@ async function expectRows(t, c, url, slugs, extra = '') {
 }
 
 test('List filters: each filter gives its exact rows, in start date order', async (t) => {
-  const { base } = await startTestApp(t);
+  // Page size 6 here so every match is on one page (the default is 4; paging has its own tests below and in public.test.js).
+  const { base } = await startTestApp(t, { listPageSize: 6 });
   const c = client(base);
   const cases = [
     ['/ekspeditsioonid/', BY_DATE],
@@ -69,14 +70,15 @@ test('List filters: each filter gives its exact rows, in start date order', asyn
   await check(t, 'No match: count 0, list hidden, empty state shown with a plain "Tühjenda filtrid" link',
     countIn(r.body) === 'Leitud 0 ekspeditsiooni' && /data-results hidden>/.test(r.body) && emptyShown(r.body) && r.body.includes('<a class="btn btn--ghost" href="/ekspeditsioonid/">Tühjenda filtrid</a>'), countIn(r.body));
   r = await c.req('/ekspeditsioonid/');
-  await check(t, 'Default: count 6, empty state hidden, no page links (6 fit on one page)',
+  await check(t, 'Unfiltered at page size 6: count 6, empty state hidden, no page links (6 fit on one page)',
     countIn(r.body) === 'Leitud 6 ekspeditsiooni' && !emptyShown(r.body) && pagerIn(r.body).length === 0 && !r.body.includes('class="pager"'), countIn(r.body));
   await check(t, 'M3 in-page filter script is off on this page (no data-filters), M4 form marker present',
     !/data-filters[\s>]/.test(r.body) && r.body.includes('data-m4-filters') && r.body.includes('/css/m4-list.css'));
 });
 
 test('List sort: each whitelisted sort gives its exact order; anything else is the default order', async (t) => {
-  const { base, db } = await startTestApp(t);
+  // Page size 6 so the whole order is on one page (the default is 4).
+  const { base, db } = await startTestApp(t, { listPageSize: 6 });
   const c = client(base);
   const sorts = [
     ['kuupaev', BY_DATE],
