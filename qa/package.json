@@ -1,0 +1,14 @@
+{
+  "name": "moodul4-qa",
+  "private": true,
+  "description": "QA security pass (browser part). The HTTP tests (qa/*.test.js) need no extra packages.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-reporter=spec --test-concurrency=3 \"*.test.js\"",
+    "test:browser": "playwright test --config playwright.config.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  }
+}
