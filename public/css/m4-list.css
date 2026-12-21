@@ -4,6 +4,9 @@
 /* M3 hid the form without JS (its filters ran only in the browser). */
 .no-js .filters[data-m4-filters] { display: grid; }
 
+/* M3 hides "Näita tulemusi" from 48em up (its filters were live). Without JS it is the way to send the form. */
+@media (min-width: 48em) { .no-js .filters__apply { display: inline-flex; } }
+
 /* Search box: M3's text input look (main.scss "input[type='text']"). */
 .filters__search { max-width: 28rem; }
 .filters__search input[type='search'] {
@@ -25,6 +28,7 @@ a.filters__reset { display: inline-flex; align-items: center; }
 
 /* Page links: M3's category chips; the current page looks like a chosen chip. */
 .pager { margin-top: var(--space-l); }
+.pager ul { margin: 0; padding: 0; list-style: none; }
 .pager .chip a { display: block; color: inherit; text-decoration: none; }
 .pager .chip a:hover span { border-color: var(--dc-navy-900); }
 .pager .chip a[aria-current='page'] span { background: var(--dc-navy-900); border-color: var(--dc-navy-900); color: var(--dc-mist-100); }
