@@ -68,7 +68,7 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 - `scripts/` migrate, seed, assets, dump and the Docker start script
 - `test/` integration tests (`helpers.js` = throwaway DB, app, cookie client)
 - `seed/` expedition data (from the content plan) and image alt texts (draft, not yet approved)
-- `src/` app: `app.js` (app factory), `server.js`, `routes/` (`admin.js`, `admin-expeditions.js`, `admin-images.js`, `public.js`, `contact.js`), `middleware/` (session, CSRF, admin guard), `lib/` (`slug.js`, `images.js`, `mailer.js`, `public-data.js`), `validation.js`, `helpers.js` (Handlebars: numbers as "4 850 m", "4 900 €")
+- `src/` app: `app.js` (app factory), `server.js`, `routes/` (`admin.js`, `admin-expeditions.js`, `admin-images.js`, `public.js`, `contact.js`), `middleware/` (session, CSRF, admin guard, image access), `lib/` (`slug.js`, `images.js`, `mailer.js`, `public-data.js`), `validation.js`, `helpers.js` (Handlebars: numbers as "4 850 m", "4 900 €")
 - `public/` admin CSS; `public/images/expeditions/` seed images (copied, git-ignored)
 - `uploads/expeditions/` images uploaded in the admin (git-ignored, created on first upload)
 - `views/` Handlebars layouts and views: `admin/`, `public/` (module 3 pages), `partials/` (M3 partials are generated copies)
@@ -150,11 +150,13 @@ Log in at `/admin`. The dashboard lists every expedition with **Muuda** (edit) a
 - **Avaldatud** (published) unticked = hidden from the public pages but kept in the database.
 
 **Images.** After saving you land on the edit page. Under **Pildid**:
-- **Lisa pilte**: choose up to 3 files at once (JPEG, PNG or WebP, max 8 MB, at least 400 px wide) and write a description (alt text, 10-250 characters) for each. The server checks the file's real type from its bytes (a renamed text file is refused), then makes WebP copies at 800 and 1600 px wide into `uploads/expeditions/`. A smaller picture is never enlarged: a 600 px image gets one 600 px copy. If one file in the batch is wrong, nothing is saved and the descriptions you typed stay.
+- **Lisa pilte**: choose up to 3 files at once (JPEG, PNG or WebP, max 8 MB, at least 400 px wide) and write a description (alt text, 10-250 characters) for each. The server checks the file's real type from its bytes (a renamed text file is refused), then makes WebP copies at 800 and 1600 px wide into `uploads/expeditions/`. A smaller picture is never enlarged: a 600 px image gets one 600 px copy. If one file in the batch is wrong, nothing is saved and the descriptions you typed stay. This also holds when a file only fails while it is being converted: every file of the batch is converted into `uploads/.staging/` first, then the files move to `uploads/expeditions/` and all rows are inserted in one transaction; on any failure the batch's files are deleted again (tested).
 - **↑ / ↓** move an image; the first image is the one on the cards.
 - **Salvesta kirjeldus** saves a changed alt text; **Eemalda** removes the image (an uploaded image's files are deleted too; seed images are shared, so their files stay).
 
-**Edit.** **Muuda** opens the same form with the saved values; **Salvesta muudatused** saves.
+**Edit.** **Muuda** opens the same form with the saved values; **Salvesta muudatused** saves. The edit form always sends the free seats it was opened with (hidden field `seats_free_loaded`). If a visitor booked seats in between, the save is refused (409, nothing saved, message "Kohtade arv muutus vahepeal (keegi registreerus). Laadi leht uuesti ja kontrolli.") and the form shows the current free seats, so a booked seat is never put back by an old page. The check and the write are one `UPDATE … WHERE id = ? AND seats_free = ?`. A request without the field (scripts, older tests) is saved as before.
+
+**Unpublished images.** Images used only by unpublished expeditions (uploaded and seed files) are 404 for visitors; a logged-in admin still sees them (with `Cache-Control: private, no-store`). A file that a published expedition also uses stays public (`src/middleware/image-access.js`, tested).
 
 **Delete.** **Kustuta** opens a confirm page first (nothing is deleted by the link). **Jah, kustuta** deletes the expedition, its image rows and its uploaded files. An expedition that has registrations can't be deleted: the page says how many and suggests unticking **Avaldatud** instead.
 
@@ -172,7 +174,7 @@ Public forms (contact, registration, donation): rate limit (10 per IP per 15 min
 
 Duplicate guards drop an identical repeat on purpose: sent again within 10 minutes, it gets the normal success text and is not stored or mailed again. Keys per form: contact = e-mail (any case) + message; registration = expedition + e-mail (any case) + name + participants; donation = e-mail (any case) + amount + frequency.
 
-Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/lib/session-store.js`, expired ones pruned every 15 min), new session id on login, 5 failed logins per IP per 15 min, security headers (helmet).
+Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/lib/session-store.js`, expired ones pruned every 15 min), logout is final (the id goes into `revoked_sessions`, migration 011, kept 2 h, so a request still running at logout can't save the session back), new session id on login, 5 failed logins per IP per 15 min, security headers (helmet).
 
 ## Status
 - M4-1: database, seed, admin login/logout, dashboard.
@@ -180,5 +182,11 @@ Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/li
 - M4-4: `node --test` integration tests, sessions in SQLite (a restart keeps the admin logged in), Dockerfile + compose (build not yet run), GitHub Actions workflow (not run on GitHub yet), install guide, `docs/dump.sql`.
 - M4-3a: public pages from module 3 served from the database (Home, list, detail, contact, registration, 404), forms with CSRF tokens posting to their final routes (501 until M4-3b), `npm run assets` copies the M3 build.
 - M4-3b: the contact form works (validation, CSRF, rate limit, honeypot, stored, mail to the admin via SMTP or the file outbox, PRG), admin list of contact messages, footer links from the database, cookie line.
-- M4-3c: registration (seats and price from the database, no overbooking) and donation (recorded only, no payment) work, with mails, duplicate checks and admin lists; contact duplicate check; 413 for a too-large body; SMTP `secure` on port 465.
+- M4-3c: registration (seats and price from the database; no overbooking from concurrent bookings, and since M4-fix-A an admin edit page opened before a booking can't put the seats back) and donation (recorded only, no payment) work, with mails, duplicate checks and admin lists; contact duplicate check; 413 for a too-large body; SMTP `secure` on port 465.
+- M4-fix-A: stale admin edits can't restore booked seats, logout can't be undone by a late session save, images of unpublished expeditions are admin-only, upload batches are all or nothing.
+
+**Known limits.**
+- Capacity vs. registrations: the database has no check that `seats_total - seats_free` equals the booked participants. An admin can still lower or raise the free seats on purpose with a fresh form; only a stale form is refused.
+- Upload batches: a server crash in the middle of moving a batch's files can leave unused files in `uploads/expeditions/` or `uploads/.staging/` (no row points at them, nothing shows them). Crash recovery is out of scope.
+- An existing database needs `npm run migrate` after this update (new table `revoked_sessions`); the Docker start runs it on its own.
 - Next (M4-3d): server-side search, filter, sort and pagination of the expedition list.
