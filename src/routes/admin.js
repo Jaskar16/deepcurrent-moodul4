@@ -2,7 +2,8 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
-import { loginSchema, fieldErrors, CONTACT_TOPICS } from '../validation.js';
+import { loginSchema, fieldErrors, CONTACT_TOPICS, EXPERIENCE } from '../validation.js';
+import { euros } from './register.js';
 import { requireAdmin, adminLocals } from '../middleware/auth.js';
 import { generateToken, csrfLocals } from '../middleware/csrf.js';
 import { expeditionRoutes } from './admin-expeditions.js';
@@ -95,32 +96,46 @@ export function adminRouter(db, { images } = {}) {
     res.render('admin/dashboard', { title: 'Ekspeditsioonid', expeditions, flash });
   });
 
-  // Contact messages: read-only, newest first, 20 per page (?lk=2). Everything is escaped by {{ }}.
+  // Read-only lists (contact messages, registrations, donations): newest first, 20 per page (?lk=2).
+  // Everything is escaped by {{ }} in the views.
   const PER_PAGE = 20;
-  const countMessages = db.prepare('SELECT COUNT(*) AS n FROM contact_messages');
-  const pageOfMessages = db.prepare(`
+  function paginatedList(path, view, title, countSql, pageSql, shape = (r) => r) {
+    const count = db.prepare(countSql);
+    const pageOf = db.prepare(pageSql);
+    router.get(path, (req, res) => {
+      const total = count.get().n;
+      const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+      const asked = /^\d+$/.test(String(req.query.lk ?? '')) ? Number(req.query.lk) : 1;
+      const current = Math.min(Math.max(asked, 1), pages);
+      const items = pageOf.all(PER_PAGE, (current - 1) * PER_PAGE).map(shape);
+      res.render(view, {
+        title, items, messages: items, total, current, pages, path: `/admin${path}`,
+        prev: current > 1 ? current - 1 : null,
+        next: current < pages ? current + 1 : null,
+      });
+    });
+  }
+
+  paginatedList('/messages', 'admin/messages', 'Kontaktisõnumid', 'SELECT COUNT(*) AS n FROM contact_messages', `
     SELECT m.id, m.name, m.email, m.topic, m.message, m.created_at, e.name AS expedition
     FROM contact_messages m LEFT JOIN expeditions e ON e.id = m.expedition_id
     ORDER BY m.created_at DESC, m.id DESC
     LIMIT ? OFFSET ?
-  `);
-  router.get('/messages', (req, res) => {
-    const total = countMessages.get().n;
-    const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-    const asked = /^\d+$/.test(String(req.query.lk ?? '')) ? Number(req.query.lk) : 1;
-    const current = Math.min(Math.max(asked, 1), pages);
-    const messages = pageOfMessages.all(PER_PAGE, (current - 1) * PER_PAGE)
-      .map((m) => ({ ...m, topicLabel: CONTACT_TOPICS[m.topic] ?? m.topic }));
-    res.render('admin/messages', {
-      title: 'Kontaktisõnumid',
-      messages,
-      total,
-      current,
-      pages,
-      prev: current > 1 ? current - 1 : null,
-      next: current < pages ? current + 1 : null,
-    });
-  });
+  `, (m) => ({ ...m, topicLabel: CONTACT_TOPICS[m.topic] ?? m.topic }));
+
+  paginatedList('/registrations', 'admin/registrations', 'Registreerimised', 'SELECT COUNT(*) AS n FROM registrations', `
+    SELECT r.id, r.participants, r.name, r.email, r.phone, r.experience, r.notes, r.total_eur, r.created_at, e.name AS expedition
+    FROM registrations r JOIN expeditions e ON e.id = r.expedition_id
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT ? OFFSET ?
+  `, (r) => ({ ...r, experienceLabel: EXPERIENCE[r.experience] ?? r.experience }));
+
+  paginatedList('/donations', 'admin/donations', 'Annetused', 'SELECT COUNT(*) AS n FROM donations', `
+    SELECT id, amount_cents, frequency, name, email, message, created_at
+    FROM donations
+    ORDER BY created_at DESC, id DESC
+    LIMIT ? OFFSET ?
+  `, (d) => ({ ...d, amountText: `${euros(d.amount_cents)}\u00A0€`, frequencyLabel: d.frequency === 'monthly' ? 'igakuine' : 'ühekordne' }));
 
   router.use(expeditionRoutes(db, { images }));
 

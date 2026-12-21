@@ -38,18 +38,18 @@
 
         <div class="form-layout">
           <div class="form-block" data-form-block>
-            <form class="form" id="registreerimisvorm" action="/registreerimine/ekspeditsioon" method="post" data-form="register">
+            <form class="form" id="registreerimisvorm" action="/registreerimine/ekspeditsioon#ekspeditsioon" method="post" data-form="register"{{#if reg.success}} hidden{{/if}}>
               <input type="hidden" name="_csrf" value="{{csrfToken}}">
-              {{> form-summary }}
+              {{> server-summary reg }}
               <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
 
               <div class="form-field">
                 <label for="r-ekspeditsioon">Ekspeditsioon <span class="req" aria-hidden="true">*</span></label>
-                <select id="r-ekspeditsioon" name="ekspeditsioon" required aria-describedby="r-ekspeditsioon-viga">
+                <select id="r-ekspeditsioon" name="ekspeditsioon" required aria-describedby="r-ekspeditsioon-viga"{{#if reg.errors.ekspeditsioon}} aria-invalid="true"{{/if}}>
                   <option value="">Vali ekspeditsioon</option>
-                  {{#each site.all}}<option value="{{slug}}" data-name="{{nimi}}" data-date="{{dateText}}" data-price="{{hind_eur}}" data-seats="{{kohti_vabu}}"{{#if full}} disabled{{/if}}>{{nimi}}{{#if full}} – Kohad on täis{{/if}}</option>{{/each}}
+                  {{#each site.all}}<option value="{{slug}}" data-name="{{nimi}}" data-date="{{dateText}}" data-price="{{hind_eur}}" data-seats="{{kohti_vabu}}"{{#if full}} disabled{{/if}}{{#if (eq ../reg.values.ekspeditsioon slug)}}{{#unless full}} selected{{/unless}}{{/if}}>{{nimi}}{{#if full}} – Kohad on täis{{/if}}</option>{{/each}}
                 </select>
-                <p class="form-field__error" id="r-ekspeditsioon-viga" hidden></p>
+                <p class="form-field__error" id="r-ekspeditsioon-viga"{{#unless reg.errors.ekspeditsioon}} hidden{{/unless}}>{{reg.errors.ekspeditsioon}}</p>
               </div>
 
               <div class="form-row">
@@ -60,30 +60,30 @@
                 </div>
                 <div class="form-field">
                   <label for="r-osalejad">Osalejate arv <span class="req" aria-hidden="true">*</span></label>
-                  <input id="r-osalejad" name="osalejad" type="number" inputmode="numeric" min="1" max="4" step="1" value="1" required aria-describedby="r-osalejad-abi r-osalejad-viga">
+                  <input id="r-osalejad" name="osalejad" type="number" inputmode="numeric" min="1" max="4" step="1" value="{{#if reg.values.osalejad}}{{reg.values.osalejad}}{{else}}1{{/if}}" required aria-describedby="r-osalejad-abi r-osalejad-viga"{{#if reg.errors.osalejad}} aria-invalid="true"{{/if}}>
                   <p class="form-field__help" id="r-osalejad-abi" data-seats-help hidden></p>
-                  <p class="form-field__error" id="r-osalejad-viga" hidden></p>
+                  <p class="form-field__error" id="r-osalejad-viga"{{#unless reg.errors.osalejad}} hidden{{/unless}}>{{reg.errors.osalejad}}</p>
                 </div>
               </div>
 
               <div class="form-field">
                 <label for="r-nimi">Ees- ja perekonnanimi <span class="req" aria-hidden="true">*</span></label>
-                <input id="r-nimi" name="nimi" type="text" autocomplete="name" placeholder="Mari Maasikas" required maxlength="100" aria-describedby="r-nimi-abi r-nimi-viga">
+                <input id="r-nimi" name="nimi" type="text" autocomplete="name" placeholder="Mari Maasikas" required maxlength="100" aria-describedby="r-nimi-abi r-nimi-viga" value="{{reg.values.nimi}}"{{#if reg.errors.nimi}} aria-invalid="true"{{/if}}>
                 <p class="form-field__help" id="r-nimi-abi">Nagu passis.</p>
-                <p class="form-field__error" id="r-nimi-viga" hidden></p>
+                <p class="form-field__error" id="r-nimi-viga"{{#unless reg.errors.nimi}} hidden{{/unless}}>{{reg.errors.nimi}}</p>
               </div>
 
               <div class="form-row">
                 <div class="form-field">
                   <label for="r-email">E-post <span class="req" aria-hidden="true">*</span></label>
-                  <input id="r-email" name="email" type="email" autocomplete="email" placeholder="mari@example.com" required aria-describedby="r-email-viga">
-                  <p class="form-field__error" id="r-email-viga" hidden></p>
+                  <input id="r-email" name="email" type="email" autocomplete="email" placeholder="mari@example.com" required maxlength="254" aria-describedby="r-email-viga" value="{{reg.values.email}}"{{#if reg.errors.email}} aria-invalid="true"{{/if}}>
+                  <p class="form-field__error" id="r-email-viga"{{#unless reg.errors.email}} hidden{{/unless}}>{{reg.errors.email}}</p>
                 </div>
                 <div class="form-field">
                   <label for="r-telefon">Telefon <span class="opt">(valikuline)</span></label>
-                  <input id="r-telefon" name="telefon" type="tel" autocomplete="tel" placeholder="+372 000 0001" pattern="\+[0-9][0-9 ]{6,17}" aria-describedby="r-telefon-abi r-telefon-viga">
+                  <input id="r-telefon" name="telefon" type="tel" autocomplete="tel" placeholder="+372 000 0001" pattern="\+[0-9][0-9 ]{6,17}" aria-describedby="r-telefon-abi r-telefon-viga" value="{{reg.values.telefon}}"{{#if reg.errors.telefon}} aria-invalid="true"{{/if}}>
                   <p class="form-field__help" id="r-telefon-abi">Helistame ainult siis, kui reisi plaan muutub.</p>
-                  <p class="form-field__error" id="r-telefon-viga" hidden></p>
+                  <p class="form-field__error" id="r-telefon-viga"{{#unless reg.errors.telefon}} hidden{{/unless}}>{{reg.errors.telefon}}</p>
                 </div>
               </div>
 
@@ -91,27 +91,34 @@
                 <legend>Varasem kogemus merel <span class="req" aria-hidden="true">*</span></legend>
                 <p class="form-field__help" id="r-kogemus-abi">Kõik tasemed on oodatud. Küsime, et paigutada sind sobivasse vahetusse.</p>
                 <div class="options">
-                  <label class="option"><input type="radio" name="kogemus" value="algaja" required> <span><strong>Algaja</strong> – pole laeval töötanud</span></label>
-                  <label class="option"><input type="radio" name="kogemus" value="moningane"> <span><strong>Mõningane</strong> – olen olnud pikemal merereisil</span></label>
-                  <label class="option"><input type="radio" name="kogemus" value="kogenud"> <span><strong>Kogenud</strong> – mul on teadus-, mere- või sukeldumistaust</span></label>
+                  <label class="option"><input type="radio" name="kogemus" value="algaja" required{{#if (eq reg.values.kogemus "algaja")}} checked{{/if}}{{#if reg.errors.kogemus}} aria-invalid="true" aria-describedby="r-kogemus-viga"{{/if}}> <span><strong>Algaja</strong> – pole laeval töötanud</span></label>
+                  <label class="option"><input type="radio" name="kogemus" value="moningane"{{#if (eq reg.values.kogemus "moningane")}} checked{{/if}}{{#if reg.errors.kogemus}} aria-invalid="true" aria-describedby="r-kogemus-viga"{{/if}}> <span><strong>Mõningane</strong> – olen olnud pikemal merereisil</span></label>
+                  <label class="option"><input type="radio" name="kogemus" value="kogenud"{{#if (eq reg.values.kogemus "kogenud")}} checked{{/if}}{{#if reg.errors.kogemus}} aria-invalid="true" aria-describedby="r-kogemus-viga"{{/if}}> <span><strong>Kogenud</strong> – mul on teadus-, mere- või sukeldumistaust</span></label>
                 </div>
-                <p class="form-field__error" id="r-kogemus-viga" hidden></p>
+                <p class="form-field__error" id="r-kogemus-viga"{{#unless reg.errors.kogemus}} hidden{{/unless}}>{{reg.errors.kogemus}}</p>
               </fieldset>
 
               <div class="form-field">
                 <label for="r-markus">Lisainfo <span class="opt">(valikuline)</span></label>
-                <textarea id="r-markus" name="markus" rows="3" maxlength="2000" placeholder="Nt toitumise erisoovid või terviseküsimused"></textarea>
+                <textarea id="r-markus" name="markus" rows="3" maxlength="2000" placeholder="Nt toitumise erisoovid või terviseküsimused"{{#if reg.errors.markus}} aria-invalid="true" aria-describedby="r-markus-viga"{{/if}}>{{reg.values.markus}}</textarea>
+                {{#if reg.errors.markus}}<p class="form-field__error" id="r-markus-viga">{{reg.errors.markus}}</p>{{/if}}
               </div>
 
               <div class="form-field form-field--check">
-                <input id="r-vanus" name="vanus" type="checkbox" value="jah" required aria-describedby="r-vanus-viga">
+                <input id="r-vanus" name="vanus" type="checkbox" value="jah" required aria-describedby="r-vanus-viga"{{#if (eq reg.values.vanus "jah")}} checked{{/if}}{{#if reg.errors.vanus}} aria-invalid="true"{{/if}}>
                 <label for="r-vanus">Kinnitan, et olen vähemalt 18-aastane. <span class="req" aria-hidden="true">*</span></label>
-                <p class="form-field__error" id="r-vanus-viga" hidden></p>
+                <p class="form-field__error" id="r-vanus-viga"{{#unless reg.errors.vanus}} hidden{{/unless}}>{{reg.errors.vanus}}</p>
               </div>
               <div class="form-field form-field--check">
-                <input id="r-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="r-nousolek-viga">
+                <input id="r-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="r-nousolek-viga"{{#if (eq reg.values.nousolek "jah")}} checked{{/if}}{{#if reg.errors.nousolek}} aria-invalid="true"{{/if}}>
                 <label for="r-nousolek">Nõustun, et DeepCurrent kasutab minu andmeid registreerimise korraldamiseks. <span class="req" aria-hidden="true">*</span></label>
-                <p class="form-field__error" id="r-nousolek-viga" hidden></p>
+                <p class="form-field__error" id="r-nousolek-viga"{{#unless reg.errors.nousolek}} hidden{{/unless}}>{{reg.errors.nousolek}}</p>
+              </div>
+
+              {{!-- Honeypot: hidden from people and screen readers; a bot that fills it gets a fake success. --}}
+              <div hidden aria-hidden="true">
+                <label for="r-veebileht">Veebileht</label>
+                <input id="r-veebileht" name="veebileht" type="text" tabindex="-1" autocomplete="off">
               </div>
 
               {{!-- M3-C2 (W1): phones/tablets see the total right before the button (the summary panel sits below the form there); hidden from 64em, where the panel is beside the form --}}
@@ -121,8 +128,9 @@
               </div>
             </form>
 
-            <div class="form-success" data-form-success tabindex="-1" hidden>
-              <p class="form-success__text" data-success-text></p>
+            <div class="form-success" data-form-success tabindex="-1"{{#if reg.success}} role="status"{{else}} hidden{{/if}}>
+              <p class="form-success__text" data-success-text>{{reg.success}}</p>
+              {{#if reg.mailNote}}<p class="form-success__text">{{reg.mailNote}}</p>{{/if}}
               <p class="form-success__actions">
                 <a class="btn btn--ghost" href="/ekspeditsioonid/">Tagasi ekspeditsioonide juurde</a>
                 <a class="btn btn--ghost" href="#annetus">Anneta uuringutele</a>
@@ -151,62 +159,70 @@
         </div>
 
         <div class="form-block form-block--wide" data-form-block>
-          <form class="form" id="annetusvorm" action="/registreerimine/annetus" method="post" data-form="donate">
+          <form class="form" id="annetusvorm" action="/registreerimine/annetus#annetus" method="post" data-form="donate"{{#if don.success}} hidden{{/if}}>
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
-            {{> form-summary }}
+            {{> server-summary don }}
             <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
 
             <fieldset class="form-field" id="a-summa">
               <legend class="visually-hidden">Summa</legend>
               <div class="amounts">
-                <label class="amount"><input type="radio" name="summa" value="25" required> <span><span class="amount__value num">25&nbsp;€</span> <span class="amount__text">Ühe süvamere isendi pildistamine ja kirjeldamine laboris</span></span></label>
-                <label class="amount"><input type="radio" name="summa" value="60"> <span><span class="amount__value num">60&nbsp;€</span> <span class="amount__text">Ühe setteproovi sõelumine ja sorteerimine</span></span></label>
-                <label class="amount"><input type="radio" name="summa" value="150"> <span><span class="amount__value num">150&nbsp;€</span> <span class="amount__text">Ühe proovi DNA-analüüs liigi määramiseks</span></span></label>
-                <label class="amount"><input type="radio" name="summa" value="400"> <span><span class="amount__value num">400&nbsp;€</span> <span class="amount__text">Ühe sukeldumispäeva video arhiveerimine ja avalikuks tegemine</span></span></label>
-                <label class="amount amount--other"><input type="radio" name="summa" value="muu" data-other-amount> <span><span class="amount__value">Muu summa</span></span></label>
+                <label class="amount"><input type="radio" name="summa" value="25"{{#if (eq don.values.summa "25")}} checked{{/if}}{{#if don.errors.summa}} aria-invalid="true" aria-describedby="a-summa-viga"{{/if}} required> <span><span class="amount__value num">25&nbsp;€</span> <span class="amount__text">Ühe süvamere isendi pildistamine ja kirjeldamine laboris</span></span></label>
+                <label class="amount"><input type="radio" name="summa" value="60"{{#if (eq don.values.summa "60")}} checked{{/if}}{{#if don.errors.summa}} aria-invalid="true" aria-describedby="a-summa-viga"{{/if}}> <span><span class="amount__value num">60&nbsp;€</span> <span class="amount__text">Ühe setteproovi sõelumine ja sorteerimine</span></span></label>
+                <label class="amount"><input type="radio" name="summa" value="150"{{#if (eq don.values.summa "150")}} checked{{/if}}{{#if don.errors.summa}} aria-invalid="true" aria-describedby="a-summa-viga"{{/if}}> <span><span class="amount__value num">150&nbsp;€</span> <span class="amount__text">Ühe proovi DNA-analüüs liigi määramiseks</span></span></label>
+                <label class="amount"><input type="radio" name="summa" value="400"{{#if (eq don.values.summa "400")}} checked{{/if}}{{#if don.errors.summa}} aria-invalid="true" aria-describedby="a-summa-viga"{{/if}}> <span><span class="amount__value num">400&nbsp;€</span> <span class="amount__text">Ühe sukeldumispäeva video arhiveerimine ja avalikuks tegemine</span></span></label>
+                <label class="amount amount--other"><input type="radio" name="summa" value="muu" data-other-amount{{#if (eq don.values.summa "muu")}} checked{{/if}}{{#if don.errors.summa}} aria-invalid="true" aria-describedby="a-summa-viga"{{/if}}> <span><span class="amount__value">Muu summa</span></span></label>
               </div>
-              <p class="form-field__error" id="a-summa-viga" hidden></p>
+              <p class="form-field__error" id="a-summa-viga"{{#unless don.errors.summa}} hidden{{/unless}}>{{don.errors.summa}}</p>
             </fieldset>
 
             <div class="form-field form-field--narrow" data-other-field>
               <label for="a-muu">Summa eurodes</label>
-              <input id="a-muu" name="muu_summa" type="text" inputmode="decimal" autocomplete="transaction-amount" placeholder="Nt 40" aria-describedby="a-muu-abi a-muu-viga">
+              <input id="a-muu" name="muu_summa" type="text" inputmode="decimal" autocomplete="transaction-amount" placeholder="Nt 40" aria-describedby="a-muu-abi a-muu-viga" value="{{don.values.muu_summa}}"{{#if don.errors.muu_summa}} aria-invalid="true"{{/if}}>
               <p class="form-field__help" id="a-muu-abi">5 kuni 10 000 €.</p>
-              <p class="form-field__error" id="a-muu-viga" hidden></p>
+              <p class="form-field__error" id="a-muu-viga"{{#unless don.errors.muu_summa}} hidden{{/unless}}>{{don.errors.muu_summa}}</p>
             </div>
 
             <fieldset class="form-field" id="a-sagedus">
               <legend>Annetuse sagedus <span class="req" aria-hidden="true">*</span></legend>
               <div class="options options--row">
-                <label class="option"><input type="radio" name="sagedus" value="uhekordne" required> <span><strong>Ühekordne</strong></span></label>
-                <label class="option"><input type="radio" name="sagedus" value="igakuine" aria-describedby="a-igakuine-abi"> <span><strong>Igakuine</strong> <span class="option__help" id="a-igakuine-abi">Igakuise annetuse saad igal ajal lõpetada.</span></span></label>
+                <label class="option"><input type="radio" name="sagedus" value="uhekordne" required{{#if (eq don.values.sagedus "uhekordne")}} checked{{/if}}{{#if don.errors.sagedus}} aria-invalid="true" aria-describedby="a-sagedus-viga"{{/if}}> <span><strong>Ühekordne</strong></span></label>
+                <label class="option"><input type="radio" name="sagedus" value="igakuine"{{#if (eq don.values.sagedus "igakuine")}} checked{{/if}}{{#if don.errors.sagedus}} aria-invalid="true" aria-describedby="a-igakuine-abi a-sagedus-viga"{{else}} aria-describedby="a-igakuine-abi"{{/if}}> <span><strong>Igakuine</strong> <span class="option__help" id="a-igakuine-abi">Igakuise annetuse saad igal ajal lõpetada.</span></span></label>
               </div>
-              <p class="form-field__error" id="a-sagedus-viga" hidden></p>
+              <p class="form-field__error" id="a-sagedus-viga"{{#unless don.errors.sagedus}} hidden{{/unless}}>{{don.errors.sagedus}}</p>
             </fieldset>
 
             <div class="form-row">
               <div class="form-field">
                 <label for="a-nimi">Nimi <span class="opt">(valikuline)</span></label>
-                <input id="a-nimi" name="nimi" type="text" autocomplete="name" maxlength="100" aria-describedby="a-nimi-abi">
+                <input id="a-nimi" name="nimi" type="text" autocomplete="name" maxlength="100" aria-describedby="a-nimi-abi{{#if don.errors.nimi}} a-nimi-viga{{/if}}" value="{{don.values.nimi}}"{{#if don.errors.nimi}} aria-invalid="true"{{/if}}>
                 <p class="form-field__help" id="a-nimi-abi">Jäta tühjaks, kui soovid annetada anonüümselt.</p>
+                {{#if don.errors.nimi}}<p class="form-field__error" id="a-nimi-viga">{{don.errors.nimi}}</p>{{/if}}
               </div>
               <div class="form-field">
                 <label for="a-email">E-post <span class="req" aria-hidden="true">*</span></label>
-                <input id="a-email" name="email" type="email" autocomplete="email" required aria-describedby="a-email-abi a-email-viga">
+                <input id="a-email" name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="a-email-abi a-email-viga" value="{{don.values.email}}"{{#if don.errors.email}} aria-invalid="true"{{/if}}>
                 <p class="form-field__help" id="a-email-abi">Saadame sinna aitäh-kirja ja kinnituse.</p>
-                <p class="form-field__error" id="a-email-viga" hidden></p>
+                <p class="form-field__error" id="a-email-viga"{{#unless don.errors.email}} hidden{{/unless}}>{{don.errors.email}}</p>
               </div>
             </div>
 
             <div class="form-field">
               <label for="a-sonum">Sõnum meeskonnale <span class="opt">(valikuline)</span></label>
-              <textarea id="a-sonum" name="sonum" rows="3" maxlength="2000"></textarea>
+              <textarea id="a-sonum" name="sonum" rows="3" maxlength="2000"{{#if don.errors.sonum}} aria-invalid="true" aria-describedby="a-sonum-viga"{{/if}}>{{don.values.sonum}}</textarea>
+              {{#if don.errors.sonum}}<p class="form-field__error" id="a-sonum-viga">{{don.errors.sonum}}</p>{{/if}}
             </div>
 
             <div class="form-field form-field--check">
-              <input id="a-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="a-nousolek-viga">
+              <input id="a-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="a-nousolek-viga"{{#if (eq don.values.nousolek "jah")}} checked{{/if}}{{#if don.errors.nousolek}} aria-invalid="true"{{/if}}>
               <label for="a-nousolek">Nõustun, et DeepCurrent kasutab minu andmeid annetuse kinnitamiseks. <span class="req" aria-hidden="true">*</span></label>
-              <p class="form-field__error" id="a-nousolek-viga" hidden></p>
+              <p class="form-field__error" id="a-nousolek-viga"{{#unless don.errors.nousolek}} hidden{{/unless}}>{{don.errors.nousolek}}</p>
+            </div>
+
+            {{!-- Honeypot: hidden from people and screen readers; a bot that fills it gets a fake success. --}}
+            <div hidden aria-hidden="true">
+              <label for="a-veebileht">Veebileht</label>
+              <input id="a-veebileht" name="veebileht" type="text" tabindex="-1" autocomplete="off">
             </div>
 
             <div class="form__submit">
@@ -215,8 +231,9 @@
             </div>
           </form>
 
-          <div class="form-success" data-form-success tabindex="-1" hidden>
-            <p class="form-success__text" data-success-text></p>
+          <div class="form-success" data-form-success tabindex="-1"{{#if don.success}} role="status"{{else}} hidden{{/if}}>
+            <p class="form-success__text" data-success-text>{{don.success}}</p>
+            {{#if don.mailNote}}<p class="form-success__text">{{don.mailNote}}</p>{{/if}}
           </div>
         </div>
       </div>

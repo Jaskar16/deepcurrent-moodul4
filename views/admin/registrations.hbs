@@ -1,0 +1,38 @@
+<h1>Registreerimised</h1>
+<p><a href="/admin">← Ekspeditsioonid</a></p>
+<p>Andmebaasis on {{total}} registreerimist. Uuemad on eespool. Summa arvutati registreerimisel andmebaasi hinnast.</p>
+{{#if items.length}}
+<div class="overflow-auto">
+  <table class="striped">
+    <thead>
+      <tr>
+        <th scope="col">Saadetud</th>
+        <th scope="col">Nimi</th>
+        <th scope="col">Ekspeditsioon</th>
+        <th scope="col">Osalejaid</th>
+        <th scope="col">Kokku</th>
+        <th scope="col">Kontakt</th>
+        <th scope="col">Kogemus</th>
+        <th scope="col">Lisainfo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each items}}
+      <tr>
+        <td>{{created_at}}</td>
+        <th scope="row">{{name}}</th>
+        <td>{{expedition}}</td>
+        <td>{{participants}}</td>
+        <td>{{price total_eur}}</td>
+        <td><a href="mailto:{{email}}">{{email}}</a>{{#if phone}}<br><small>{{phone}}</small>{{/if}}</td>
+        <td>{{experienceLabel}}</td>
+        <td class="message-text">{{notes}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+{{> admin-pages }}
+{{else}}
+<p>Registreerimisi veel ei ole.</p>
+{{/if}}

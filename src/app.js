@@ -23,7 +23,7 @@ const INLINE_SCRIPT_HASHES = [...headAssets.matchAll(/<script>([\s\S]*?)<\/scrip
   (m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`
 );
 
-export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, mailer = createMailer(config.mail), contactLimit }) {
+export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, mailer = createMailer(config.mail), contactLimit, formLimit }) {
   const app = express();
   app.locals.db = db;
 
@@ -77,7 +77,7 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
     res.json({ ok: ping.get().ok === 1 });
   });
 
-  app.use(publicRouter(db, { mailer, contactLimit }));
+  app.use(publicRouter(db, { mailer, contactLimit, formLimit }));
 
   app.use((req, res) => {
     if (req.path.startsWith('/admin')) {
@@ -97,6 +97,10 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
           ? 'Lehe seanss aegus. Laadi leht uuesti ja saada sõnum veel kord.'
           : 'Vormi turvakood puudub või on aegunud. Laadi leht uuesti ja proovi uuesti.',
       });
+    }
+    // A form body over the 100 kb limit (express.urlencoded): 413, not the generic 500.
+    if (err.type === 'entity.too.large') {
+      return res.status(413).render('error', { title: 'Liiga suur', message: 'Vormi andmed on liiga suured. Lühenda teksti ja proovi uuesti.' });
     }
     console.error(err);
     res.status(500).render('error', { title: 'Viga', message: 'Midagi läks valesti. Proovi uuesti.' });

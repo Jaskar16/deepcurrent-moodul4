@@ -1,0 +1,18 @@
+{{!-- M4 (own partial, not copied from M3): the error summary as the server renders it after a rejected POST.
+     Context: one form's state ({ errorList, summaryTitle, formError }). Without server errors it is M3's empty
+     summary that forms.js fills in the browser. --}}
+{{#if errorList}}
+<div class="form-summary" data-form-summary tabindex="-1" role="alert">
+  <p class="form-summary__title" data-summary-title>{{summaryTitle}}</p>
+  <ul class="form-summary__list" data-summary-list>
+    {{#each errorList}}<li><a href="#{{id}}">{{message}}</a></li>{{/each}}
+  </ul>
+</div>
+{{else if formError}}
+<div class="form-summary" data-form-summary tabindex="-1" role="alert">
+  <p class="form-summary__title" data-summary-title>{{formError}}</p>
+  <ul class="form-summary__list" data-summary-list></ul>
+</div>
+{{else}}
+{{> form-summary }}
+{{/if}}

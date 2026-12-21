@@ -84,7 +84,7 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 | `GET /kontakt/` | `views/public/contact.hbs` | Contact form (CSRF token; starts the 2 h session cookie) |
 | `GET /registreerimine/` | `views/public/register.hbs` | Registration (`#ekspeditsioon`) and donation (`#annetus`) forms (CSRF tokens) |
 | `POST /kontakt/` | `views/public/contact.hbs` | The contact form works: see "Contact form and mail" below |
-| `POST /registreerimine/ekspeditsioon`, `POST /registreerimine/annetus` | | The forms' final routes. CSRF is checked first (403 without a valid token); saving the data is the next step (M4-3c), until then **501** "nothing was saved" |
+| `POST /registreerimine/ekspeditsioon`, `POST /registreerimine/annetus` | `views/public/register.hbs` | Registration and donation work: see "Registration and donation" below |
 | anything else | `views/public/not-found.hbs` | M3's 404 page, status 404 (`/admin/...` keeps the plain admin 404) |
 
 Only **published** expeditions ever reach these pages (`src/lib/public-data.js` reads `WHERE published = 1`): cards, slider, list, counts, filter options, "Vaata ka", the form dropdowns, the footer links and the detail page.
@@ -110,6 +110,27 @@ Why committed copies and not only a copy step: moodul4 then runs on its own (a z
 4. **Validation** (`validateContact` in `src/validation.js`, zod, copy-et.md messages = the same as M3's `forms.js`): name 1–100 and on one line, e-mail format and max 254, topic one of four, message 10–2 000 characters, consent ticked. CR/LF in the name or e-mail (they go into the mail headers) is refused. Errors → 422, the same page with the error summary, a message under each field and what was typed.
 5. **Store** in `contact_messages`, then **mail** the admin (`MAIL_TO`, Reply-To = the sender).
 6. **Redirect** (303) back to `/kontakt/`, which shows the result once: copy-et.md's success text, or, if the mail failed, copy-et.md's failure text with the typed values (the message is already stored and listed in the admin; the error goes to the server log, never to the page).
+7. **Duplicates**: the same e-mail + message again within 10 minutes (e.g. a resend after the failure text) is not stored or mailed again; the normal success text shows.
+
+A form body over 100 kb (any public form) gets a 413 page "Vormi andmed on liiga suured…", not the generic error.
+
+## Registration and donation
+Both forms are on `/registreerimine/` and follow the contact form's order: CSRF (403) → rate limit (10 POSTs per IP per 15 min for the two forms together, 429) → honeypot (`veebileht`, fake success) → validation (zod, copy-et.md 5.1/5.2 messages, 422 with the typed values) → store → mail → 303 back to `/registreerimine/#ekspeditsioon` or `#annetus`, which shows the result once. The form actions end in `#ekspeditsioon` / `#annetus`, so after a server error page the browser lands on the right form.
+
+**Registration** (`POST /registreerimine/ekspeditsioon`, `src/routes/register.js`):
+- Fields: expedition, participants 1–4, name (1–100, one line), e-mail, phone (optional, `+372 000 0001` form), experience (one of three), notes (max 2 000), 18+ and consent ticked.
+- **The price and the free seats come from the database, never from the form.** One transaction reads the expedition by slug (published only: an unpublished or unknown one → "Vali ekspeditsioon."), refuses a sold-out one (409, copy-et.md "Sellele ekspeditsioonile enam vabu kohti pole…") or more participants than free seats (409 "Sellel ekspeditsioonil on vabu kohti ainult N."), takes the seats with `UPDATE … SET seats_free = seats_free - n WHERE … AND seats_free >= n` and stores the row with `total_eur` = participants × the database price (migration 009). Two requests for the last seat: exactly one is booked (tested).
+- Mails: a confirmation to the participant and a notice to `MAIL_TO` (Reply-To = participant).
+- The same registration (expedition, e-mail, name, participants) again within 10 minutes is not booked again; the success text shows.
+
+**Donation** (`POST /registreerimine/annetus`):
+- A card (25 / 60 / 150 / 400 €; any other value is refused) or "Muu summa" + an own amount 5–10 000 €, cents allowed ("40,50", as M3's form), stored in cents (`donations.amount_cents`, migration 010). One-off or monthly, name optional (empty = anonymous), e-mail, message (max 2 000), consent.
+- **No payment is made anywhere**: the donation is only recorded (copy-et.md's texts say so). A thank-you mail goes to the donor.
+- The same e-mail + amount + frequency again within 10 minutes is recorded once.
+
+**Mail failure** (both): the row stays, the user sees the success text plus "Kinnituskirja saatmine ebaõnnestus, see võib hilineda. Andmed on salvestatud, uuesti saata pole vaja.", the server log names the row id.
+
+**Admin**: `/admin/registrations` and `/admin/donations` (linked on the dashboard), read-only, newest first, 20 per page (`?lk=2`), everything escaped.
 
 **Mail setup.** Settings in `.env` (see `.env.example`):
 - Without `SMTP_HOST` (default, and in every test): Nodemailer builds each mail exactly as it would send it and writes it as an `.eml` file to `OUTBOX_DIR` (default `data/outbox/`). Open one in any mail program or text editor. `data/` is git-ignored and is never served over HTTP (a test checks this). **The outbox proves the mail is built and handed to the transport, not that it is delivered.**
@@ -142,12 +163,12 @@ Log in at `/admin`. The dashboard lists every expedition with **Muuda** (edit) a
 |---|---|
 | Passwords hashed (bcrypt, 12 rounds) | `scripts/seed.js`, `src/routes/admin.js` |
 | Parameterised queries only | every `db.prepare(...)` uses `?` or `@name` |
-| Server-side validation | `src/validation.js` (zod): login, expedition (create + edit share one schema), alt text, contact form (incl. consent, max lengths, no CR/LF in mail header values) |
+| Server-side validation | `src/validation.js` (zod): login, expedition (create + edit share one schema), alt text, contact, registration and donation forms (incl. consent, 18+, max lengths, no CR/LF in mail header values); seats, price and publication checked against the database |
 | Safe uploads | `src/routes/admin-images.js` + `src/lib/images.js`: multer memory storage, 8 MB / 3 files limit, type from magic bytes, sharp re-encodes to WebP (drops EXIF/GPS), random file names, pixel limit |
 | CSRF on state-changing forms | `src/middleware/csrf.js` (csrf-sync), applied to every POST in `src/app.js`; the image upload form (multipart) is checked in its route right after multer reads the body |
 | Secrets in `.env` | `src/config.js`; `.env` is in `.gitignore` and `.dockerignore`; without `SESSION_SECRET` the server refuses to start (`test/config.test.js`) |
 
-Contact form: rate limit (10 per IP per 15 min), honeypot, CR/LF refused in mail header values, admin list escaped.
+Public forms (contact, registration, donation): rate limit (10 per IP per 15 min), honeypot, CR/LF refused in mail header values, duplicate check (10 min), 413 for a body over 100 kb, admin lists escaped. Each rule has a test that turns red when the rule is removed (mutation proofs in `_shots/m4-3c/mutation-proofs.txt` of the exam repo).
 
 Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/lib/session-store.js`, expired ones pruned every 15 min), new session id on login, 5 failed logins per IP per 15 min, security headers (helmet).
 
@@ -157,4 +178,5 @@ Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/li
 - M4-4: `node --test` integration tests, sessions in SQLite (a restart keeps the admin logged in), Dockerfile + compose (build not yet run), GitHub Actions workflow (not run on GitHub yet), install guide, `docs/dump.sql`.
 - M4-3a: public pages from module 3 served from the database (Home, list, detail, contact, registration, 404), forms with CSRF tokens posting to their final routes (501 until M4-3b), `npm run assets` copies the M3 build.
 - M4-3b: the contact form works (validation, CSRF, rate limit, honeypot, stored, mail to the admin via SMTP or the file outbox, PRG), admin list of contact messages, footer links from the database, cookie line.
-- Next (M4-3c): storing registrations and donations, their mails and admin lists.
+- M4-3c: registration (seats and price from the database, no overbooking) and donation (recorded only, no payment) work, with mails, duplicate checks and admin lists; contact duplicate check; 413 for a too-large body; SMTP `secure` on port 465.
+- Next (M4-3d): server-side search, filter, sort and pagination of the expedition list.

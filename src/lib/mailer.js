@@ -13,6 +13,7 @@ export function createMailer({ smtp, outboxDir, from, to }) {
     ? nodemailer.createTransport({
         host: smtp.host,
         port: smtp.port || 587,
+        secure: smtp.port === 465, // 465 = TLS from the start; 587/25 upgrade with STARTTLS
         auth: smtp.user ? { user: smtp.user, pass: smtp.pass } : undefined,
       })
     : nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'unix' });
@@ -28,5 +29,5 @@ export function createMailer({ smtp, outboxDir, from, to }) {
     return info;
   }
 
-  return { send, kind: smtp?.host ? 'smtp' : 'outbox', to };
+  return { send, kind: smtp?.host ? 'smtp' : 'outbox', to, transport };
 }

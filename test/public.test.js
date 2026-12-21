@@ -88,24 +88,26 @@ test('Stored content is escaped, missing and uploaded images render', async (t) 
 });
 
 test('Public forms: CSRF token, real POST routes, 403 without a token', async (t) => {
-  const { base } = await startTestApp(t);
+  const { base, db } = await startTestApp(t);
   const c = client(base);
   let r = await c.req('/kontakt/');
   const contactToken = tokenOf(r.body);
   await check(t, 'Contact form posts to /kontakt/ with a CSRF token', r.body.includes('action="/kontakt/" method="post"') && Boolean(contactToken));
   r = await c.req('/registreerimine/');
   await check(t, 'Registration + donation forms post to their routes with tokens',
-    r.body.includes('action="/registreerimine/ekspeditsioon"') && r.body.includes('action="/registreerimine/annetus"') && (r.body.match(/name="_csrf"/g) || []).length === 2);
+    r.body.includes('action="/registreerimine/ekspeditsioon#ekspeditsioon"') && r.body.includes('action="/registreerimine/annetus#annetus"') && (r.body.match(/name="_csrf"/g) || []).length === 2);
   const token = tokenOf(r.body);
   for (const p of ['/kontakt/', '/registreerimine/ekspeditsioon', '/registreerimine/annetus']) {
     r = await c.req(p, { method: 'POST', form: { nimi: 'Mari' } });
     await check(t, `POST ${p} without a token -> 403`, r.status === 403, `${r.status}`);
     r = await c.req(p, { method: 'POST', form: { nimi: 'Mari', _csrf: 'vale' } });
     await check(t, `POST ${p} with a wrong token -> 403`, r.status === 403, `${r.status}`);
-    if (p === '/kontakt/') continue; // the contact form works since M4-3b: test/contact.test.js
+    // With the token each form is processed (M4-3b/M4-3c): invalid input -> 422, see contact/register/donation tests.
     r = await c.req(p, { method: 'POST', form: { nimi: 'Mari', _csrf: token } });
-    await check(t, `POST ${p} with the token -> 501 (stored in M4-3c), says nothing was saved`, r.status === 501 && r.body.includes('ei salvestatud'), `${r.status}`);
+    await check(t, `POST ${p} with the token -> 422 (validated, not stored)`, r.status === 422, `${r.status}`);
   }
+  const rowCount = db.prepare('SELECT (SELECT COUNT(*) FROM contact_messages) + (SELECT COUNT(*) FROM registrations) + (SELECT COUNT(*) FROM donations) AS n').get().n;
+  await check(t, 'No row in any form table after the refused POSTs', rowCount === 0, `${rowCount}`);
 });
 
 test('Injection-shaped URLs and the CSP', async (t) => {
