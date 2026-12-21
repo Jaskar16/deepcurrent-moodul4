@@ -1,0 +1,34 @@
+<h1>Annetused</h1>
+<p><a href="/admin">← Ekspeditsioonid</a></p>
+<p>Andmebaasis on {{total}} annetust. Uuemad on eespool. Makseid ei tehta: annetused on ainult kirja pandud.</p>
+{{#if items.length}}
+<div class="overflow-auto">
+  <table class="striped">
+    <thead>
+      <tr>
+        <th scope="col">Saadetud</th>
+        <th scope="col">Summa</th>
+        <th scope="col">Sagedus</th>
+        <th scope="col">Nimi</th>
+        <th scope="col">E-post</th>
+        <th scope="col">Sõnum</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each items}}
+      <tr>
+        <td>{{created_at}}</td>
+        <th scope="row">{{amountText}}</th>
+        <td>{{frequencyLabel}}</td>
+        <td>{{#if name}}{{name}}{{else}}<em>anonüümne</em>{{/if}}</td>
+        <td><a href="mailto:{{email}}">{{email}}</a></td>
+        <td class="message-text">{{message}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+{{> admin-pages }}
+{{else}}
+<p>Annetusi veel ei ole.</p>
+{{/if}}

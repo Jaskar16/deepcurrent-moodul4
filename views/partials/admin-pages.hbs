@@ -1,0 +1,10 @@
+{{!-- M4 admin lists: page links (?lk=N) when there is more than one page. --}}
+{{#if (gt pages 1)}}
+<nav aria-label="Lehekülgede valik">
+  <ul>
+    {{#if prev}}<li><a href="{{path}}?lk={{prev}}" rel="prev">← Uuemad</a></li>{{/if}}
+    <li>Lehekülg {{current}} / {{pages}}</li>
+    {{#if next}}<li><a href="{{path}}?lk={{next}}" rel="next">Vanemad →</a></li>{{/if}}
+  </ul>
+</nav>
+{{/if}}
