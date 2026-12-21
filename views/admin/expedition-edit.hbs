@@ -3,6 +3,7 @@
   <p>Aadress avalikul lehel: <code>/ekspeditsioonid/{{expedition.slug}}</code></p>
 </hgroup>
 {{#if flash}}<p role="status" class="form-ok">{{flash}}</p>{{/if}}
+{{#if formError}}<p role="alert" class="form-alert">{{formError}}</p>{{/if}}
 {{> expedition-form action=(concat "/admin/expeditions/" expedition.id) submitLabel="Salvesta muudatused"}}
 {{#if hasImages}}
 <hr>
