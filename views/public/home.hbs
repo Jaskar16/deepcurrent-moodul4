@@ -81,12 +81,9 @@
             <tr><th scope="col">Kuupäev</th><th scope="col">Kell</th><th scope="col">Sündmus</th><th scope="col">Koht</th></tr>
           </thead>
           <tbody>
-            <tr><td class="schedule__date"><time datetime="2027-01-14">14.01.2027</time></td><td class="schedule__time"><time datetime="2027-01-14T18:00">18.00</time></td><td class="schedule__event">Avalik loeng: elu ilma päikesevalguseta</td><td class="schedule__place">DeepCurrenti keskus, Tallinn</td></tr>
-            <tr><td class="schedule__date"><time datetime="2027-01-28">28.01.2027</time></td><td class="schedule__time"><time datetime="2027-01-28T19:00">19.00</time></td><td class="schedule__event">Veebiseminar: kuidas ekspeditsioonil osaleda</td><td class="schedule__place">Veebis</td></tr>
-            <tr><td class="schedule__date"><time datetime="2027-02-11">11.02.2027</time></td><td class="schedule__time"><time datetime="2027-02-11T10:00">10.00</time></td><td class="schedule__event">Avasime registreerimise 2027. aasta hooajale</td><td class="schedule__place">Veebis</td></tr>
-            <tr><td class="schedule__date"><time datetime="2027-03-04">04.03.2027</time></td><td class="schedule__time"><time datetime="2027-03-04T17:30">17.30</time></td><td class="schedule__event">Avatud labor: vaata süvamere proove mikroskoobi all</td><td class="schedule__place">DeepCurrenti keskus, Tallinn</td></tr>
-            <tr><td class="schedule__date"><time datetime="2027-04-12">12.04.2027</time></td><td class="schedule__time schedule__time--none">–</td><td class="schedule__event">Ekspeditsioon „Hawaii sügavrifid” algab</td><td class="schedule__place">Au'au kanal, Hawaii</td></tr>
-            <tr><td class="schedule__date"><time datetime="2027-05-18">18.05.2027</time></td><td class="schedule__time schedule__time--none">–</td><td class="schedule__event">Ekspeditsioon „Porcupine'i süvatasandik” algab</td><td class="schedule__place">Põhja-Atlant</td></tr>
+            {{#each site.schedule}}
+            <tr><td class="schedule__date"><time datetime="{{iso}}">{{dateText}}</time></td>{{#if clock}}<td class="schedule__time"><time datetime="{{iso}}T{{clock}}">{{timeText}}</time></td>{{else}}<td class="schedule__time schedule__time--none">–</td>{{/if}}<td class="schedule__event">{{event}}</td><td class="schedule__place">{{place}}</td></tr>
+            {{/each}}
           </tbody>
         </table>
       </div>

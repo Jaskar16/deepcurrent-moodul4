@@ -30,7 +30,7 @@ export function removeDir(dir) {
 // Starts the app on a migrated + seeded DB. Pass `dir` to reuse a folder (restart test);
 // otherwise a new temp folder is made. Registers cleanup on the test context `t`.
 // Mail goes to a file outbox inside the test folder (<dir>/outbox); pass `mailer` to replace it.
-export async function startTestApp(t, { dir, keepDir = false, sessionSecret = 'test-secret-0123456789', seed = true, mailer, contactLimit, formLimit } = {}) {
+export async function startTestApp(t, { dir, keepDir = false, sessionSecret = 'test-secret-0123456789', seed = true, mailer, contactLimit, formLimit, trustProxy = null } = {}) {
   const ownDir = !dir;
   dir ??= tempDir();
   const db = openDb(path.join(dir, 'test.db'));
@@ -41,7 +41,7 @@ export async function startTestApp(t, { dir, keepDir = false, sessionSecret = 't
   }
   const outboxDir = path.join(dir, 'outbox');
   mailer ??= createMailer({ outboxDir, to: MAIL_TO, from: 'DeepCurrent test <noreply@test.example>' });
-  const app = createApp({ db, sessionSecret, uploadsDir: path.join(dir, 'uploads'), mailer, contactLimit, formLimit });
+  const app = createApp({ db, sessionSecret, uploadsDir: path.join(dir, 'uploads'), mailer, contactLimit, formLimit, trustProxy });
   const server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   const base = `http://localhost:${server.address().port}`;

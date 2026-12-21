@@ -33,6 +33,41 @@ const FOOTER_NAME = {
   'frami-vain': 'Jää all Frami väinas',
 };
 
+// Home "Ajakava ja uudised" (copy-et.md, Avaleht). The four non-expedition rows are fixed copy;
+// the expedition rows come from the database: the next SCHEDULE_EXPEDITIONS published expeditions by
+// start date (from today on), merged with the fixed rows in date order. M3 had two such rows.
+const SCHEDULE_FIXED = [
+  { iso: '2027-01-14', clock: '18:00', event: 'Avalik loeng: elu ilma päikesevalguseta', place: 'DeepCurrenti keskus, Tallinn' },
+  { iso: '2027-01-28', clock: '19:00', event: 'Veebiseminar: kuidas ekspeditsioonil osaleda', place: 'Veebis' },
+  { iso: '2027-02-11', clock: '10:00', event: 'Avasime registreerimise 2027. aasta hooajale', place: 'Veebis' },
+  { iso: '2027-03-04', clock: '17:30', event: 'Avatud labor: vaata süvamere proove mikroskoobi all', place: 'DeepCurrenti keskus, Tallinn' },
+];
+export const SCHEDULE_EXPEDITIONS = 2;
+// Short place names of M3's two schedule rows, keyed by slug; other expeditions show their ocean.
+const SCHEDULE_PLACE = {
+  'hawaii-sugavrifid': "Au'au kanal, Hawaii",
+  'porcupine-suvatasandik': 'Põhja-Atlant',
+};
+const dmy = (iso) => iso.split('-').reverse().join('.'); // "2027-04-12" -> "12.04.2027"
+const localIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export function schedule(published, today = localIsoDate(new Date())) {
+  const fixed = SCHEDULE_FIXED.map((r) => ({ ...r, dateText: dmy(r.iso), timeText: r.clock.replace(':', '.') }));
+  const exps = published
+    .filter((e) => e.algus >= today)
+    .sort((a, b) => a.algus.localeCompare(b.algus) || a.id - b.id)
+    .slice(0, SCHEDULE_EXPEDITIONS)
+    .map((e) => ({
+      iso: e.algus,
+      dateText: dmy(e.algus),
+      clock: null,
+      event: `Ekspeditsioon „${e.nimi}” algab`,
+      place: SCHEDULE_PLACE[e.slug] ?? e.ookean,
+    }));
+  // Stable merge: on the same day a fixed row stays before an expedition row.
+  return [...fixed, ...exps].sort((a, b) => a.iso.localeCompare(b.iso));
+}
+
 export const slugify = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Filter bands (copy-et.md section 2). "kuni" includes the limit, "üle 4 000" = > 4 000.
@@ -140,6 +175,7 @@ export function createPublicData(db) {
       dayBands: DAY_BANDS.map((b) => ({ ...b, count: all.filter((e) => e.daysKey === b.key).length })),
       zones: ZONES.map((z) => ({ ...z, fromText: num(z.from), pct: depthPercent(z.from).toFixed(2) })),
       popularCount: byId.filter((e) => e.popular).length,
+      schedule: schedule(all),
     };
   }
 

@@ -47,6 +47,7 @@ docker compose up --build              # http://localhost:3000
 - The database and uploaded images live in the named volumes `db-data` and `uploads`. `docker compose down` keeps them, `docker compose down -v` deletes them.
 - The seed images are mounted read-only from `../moodul2/optimized`; remove that line in `docker-compose.yml` if the folder isn't there (the site still runs, the seed expeditions just have no pictures).
 - The container runs as the non-root `node` user and has a health check (`/healthz`).
+- `NODE_ENV` comes from `.env`. With `NODE_ENV=production` the container needs an HTTPS proxy in front and `TRUST_PROXY=1` in `.env` (see "HTTPS proxy and `TRUST_PROXY`" under Security); for a plain `http://localhost:3000` try-out keep `NODE_ENV=development`.
 
 ### Database dump
 `docs/dump.sql` is the full schema + the seed data (admin `admin@example.com` / `change-me-too`, change it after loading). Load it with `sqlite3 deepcurrent.db < docs/dump.sql`. Make it again after a schema or seed change: `npm run dump` (a test fails if a migration is missing from it).
@@ -78,7 +79,7 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 ## Public pages (module 3 views on the back-end)
 | Route | View | What |
 |---|---|---|
-| `GET /` | `views/public/home.hbs` | Home: featured cards, popular slider, from the database |
+| `GET /` | `views/public/home.hbs` | Home: featured cards, popular slider and the expedition rows of "Ajakava", from the database |
 | `GET /ekspeditsioonid/` | `views/public/expeditions.hbs` | All published expeditions by start date; M3's JS filters and sorts them in the browser |
 | `GET /ekspeditsioonid/:slug/` | `views/public/expedition.hbs` | Detail page with the image carousel (images from `expedition_images`, in their admin order) and "Vaata ka" (the next three by date). Unknown or unpublished slug: 404 |
 | `GET /kontakt/` | `views/public/contact.hbs` | Contact form (CSRF token; starts the 2 h session cookie) |
@@ -87,7 +88,9 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 | `POST /registreerimine/ekspeditsioon`, `POST /registreerimine/annetus` | `views/public/register.hbs` | Registration and donation work: see "Registration and donation" below |
 | anything else | `views/public/not-found.hbs` | M3's 404 page, status 404 (`/admin/...` keeps the plain admin 404) |
 
-Only **published** expeditions ever reach these pages (`src/lib/public-data.js` reads `WHERE published = 1`): cards, slider, list, counts, filter options, "Vaata ka", the form dropdowns, the footer links and the detail page.
+Only **published** expeditions ever reach these pages (`src/lib/public-data.js` reads `WHERE published = 1`): cards, slider, list, counts, filter options, "Vaata ka", the form dropdowns, the footer links, the Home schedule and the detail page.
+
+**Home "Ajakava ja uudised".** The four lecture/webinar/news rows are fixed copy (`SCHEDULE_FIXED` in `src/lib/public-data.js`). The expedition rows are the next 2 published expeditions by start date (from today on), merged with the fixed rows in date order, as "Ekspeditsioon „<name>” algab" with the date as `dd.mm.yyyy`. Place: M3's short name for Hawaii and Porcupine (keyed by slug), the expedition's ocean for any other. A renamed, re-dated, unpublished or deleted expedition follows on the next page load.
 
 **How the views stay identical to module 3.** The page templates in `views/public/` are copies of the M3 sources (`index.html`, `ekspeditsioonid/index.html`, `src/pages/expedition.html`, `kontakt/`, `registreerimine/`, `404.html`) with three changes: the `<head>` asset block is the `head-assets` partial, the forms got `action` + a hidden `_csrf` field, and comments. `src/lib/public-data.js` turns the database rows into the same view object M3's `vite.config.js` built from its JSON (Estonian keys, "4 850" numbers, date ranges, depth zones), so the shared partials render unchanged. Expedition pictures come from the database (`views/partials/picture.hbs` is M4's own: WebP 800/1600 for seed images, the uploaded widths for uploads; no picture = an empty frame).
 
@@ -172,9 +175,11 @@ Log in at `/admin`. The dashboard lists every expedition with **Muuda** (edit) a
 
 Public forms (contact, registration, donation): rate limit (10 per IP per 15 min), honeypot, CR/LF refused in mail header values, duplicate check (10 min), 413 for a body over 100 kb, admin lists escaped. Each rule has a test that turns red when the rule is removed (mutation proofs in `_shots/m4-3c/mutation-proofs.txt` and `_shots/m4-3c-fix/mutation-proofs.txt` of the exam repo).
 
+**HTTPS proxy and `TRUST_PROXY`.** With `NODE_ENV=production` the session cookie is `Secure`: the browser only gets it over HTTPS, so production needs an HTTPS proxy in front (the host's load balancer, nginx, Caddy). Behind it set `TRUST_PROXY=1` in `.env` (one proxy hop; a subnet or IP list such as `10.0.0.0/8` also works, passed to Express's `trust proxy`), so the app reads `X-Forwarded-Proto` (HTTPS → the cookie is sent) and `X-Forwarded-For` (the visitor's address for the rate limits). Default: off. Without a proxy those headers come from the client and are ignored: the rate limits use the socket address, and over plain http in production no admin session cookie is issued (use `NODE_ENV=development` for a plain `http://localhost` demo).
+
 Duplicate guards drop an identical repeat on purpose: sent again within 10 minutes, it gets the normal success text and is not stored or mailed again. Keys per form: contact = e-mail (any case) + message; registration = expedition + e-mail (any case) + name + participants; donation = e-mail (any case) + amount + frequency.
 
-Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/lib/session-store.js`, expired ones pruned every 15 min), logout is final (the id goes into `revoked_sessions`, migration 011, kept 2 h, so a request still running at logout can't save the session back), new session id on login, 5 failed logins per IP per 15 min, security headers (helmet).
+Also: every `/admin` response (login, lists, edit pages, redirects, 403/404/413) has `Cache-Control: no-store`, set before body parsing and CSRF; client errors keep their status (a malformed `%` in a URL → 400, more than 1 000 form fields → 413) and only real server errors are 500, never with a stack; the expedition name must be one line (CR, LF, U+2028, U+2029, U+0085 refused: it goes into the registration mail's subject); httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/lib/session-store.js`, expired ones pruned every 15 min), logout is final (the id goes into `revoked_sessions`, migration 011, kept 2 h, so a request still running at logout can't save the session back), new session id on login, 5 failed logins per IP per 15 min, security headers (helmet).
 
 ## Status
 - M4-1: database, seed, admin login/logout, dashboard.
@@ -184,6 +189,7 @@ Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/li
 - M4-3b: the contact form works (validation, CSRF, rate limit, honeypot, stored, mail to the admin via SMTP or the file outbox, PRG), admin list of contact messages, footer links from the database, cookie line.
 - M4-3c: registration (seats and price from the database; no overbooking from concurrent bookings, and since M4-fix-A an admin edit page opened before a booking can't put the seats back) and donation (recorded only, no payment) work, with mails, duplicate checks and admin lists; contact duplicate check; 413 for a too-large body; SMTP `secure` on port 465.
 - M4-fix-A: stale admin edits can't restore booked seats, logout can't be undone by a late session save, images of unpublished expeditions are admin-only, upload batches are all or nothing.
+- M4-fix-B (QA security pass bugs): Home schedule rows from the database, client errors keep their 4xx status, `/admin` is `no-store`, one-line expedition names, `TRUST_PROXY` (off by default), error-summary links on the registration page focus their fieldset.
 
 **Known limits.**
 - Capacity vs. registrations: the database has no check that `seats_total - seats_free` equals the booked participants. An admin can still lower or raise the free seats on purpose with a fresh form; only a stale form is refused.

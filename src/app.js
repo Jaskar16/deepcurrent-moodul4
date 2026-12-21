@@ -24,7 +24,7 @@ const INLINE_SCRIPT_HASHES = [...headAssets.matchAll(/<script>([\s\S]*?)<\/scrip
   (m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`
 );
 
-export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, mailer = createMailer(config.mail), contactLimit, formLimit }) {
+export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, mailer = createMailer(config.mail), contactLimit, formLimit, trustProxy = config.trustProxy }) {
   const app = express();
   app.locals.db = db;
 
@@ -48,7 +48,17 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
     })
   );
 
-  if (config.isProduction) app.set('trust proxy', 1); // HTTPS terminates at the host's proxy
+  // Admin pages are personal: no browser or shared cache may keep them (also the back button after
+  // logout). Set before body parsing and CSRF, so early errors on /admin (403, 413) carry it too.
+  app.use('/admin', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+
+  // Behind an HTTPS proxy set TRUST_PROXY in .env (e.g. 1 = one proxy hop, or the proxy's subnet):
+  // then req.secure / req.ip come from X-Forwarded-Proto / X-Forwarded-For. Default off: without a
+  // proxy those headers are client-controlled, so rate limits use the socket address (README).
+  if (trustProxy !== null && trustProxy !== undefined) app.set('trust proxy', trustProxy);
   const sessionStore = new SqliteSessionStore(db);
   app.locals.sessionStore = sessionStore; // server.js and the tests call close() on shutdown
   const session = sessionMiddleware({ secret: sessionSecret, isProduction: config.isProduction, store: sessionStore });
@@ -103,9 +113,20 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
           : 'Vormi turvakood puudub või on aegunud. Laadi leht uuesti ja proovi uuesti.',
       });
     }
-    // A form body over the 100 kb limit (express.urlencoded): 413, not the generic 500.
-    if (err.type === 'entity.too.large') {
-      return res.status(413).render('error', { title: 'Liiga suur', message: 'Vormi andmed on liiga suured. Lühenda teksti ja proovi uuesti.' });
+    // Client errors keep their status (body-parser, router, http-errors set err.status / err.statusCode):
+    // a form body over 100 kb or with too many fields -> 413, a malformed %-encoded URL -> 400, ...
+    // Only real server errors become 500. The error's own message is never shown.
+    const status = Number(err.status ?? err.statusCode);
+    if (Number.isInteger(status) && status >= 400 && status < 500) {
+      if (status === 404) {
+        if (req.path.startsWith('/admin')) return res.status(404).render('error', { title: 'Lehte ei leitud', message: 'Seda lehte ei ole.' });
+        return renderNotFound(req, res);
+      }
+      if (status === 413) {
+        return res.status(413).render('error', { title: 'Liiga suur', message: 'Vormi andmed on liiga suured. Lühenda teksti ja proovi uuesti.' });
+      }
+      // New wording (M4-fix-B), not yet approved by the copy owner.
+      return res.status(status).render('error', { title: 'Vigane päring', message: 'Päringut ei saanud lugeda. Kontrolli aadressi või vormi ja proovi uuesti.' });
     }
     console.error(err);
     res.status(500).render('error', { title: 'Viga', message: 'Midagi läks valesti. Proovi uuesti.' });
