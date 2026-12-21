@@ -190,5 +190,118 @@ export function createPublicData(db) {
     return { site: site(all), page, related: [...new Map(related.map((e) => [e.slug, e])).values()] };
   }
 
-  return { allPublished, site, detail };
+  // ----- /ekspeditsioonid/: server-side filter, search, sort and pagination -----
+  // One fixed statement for the count and one for the page: every filter is a parameter that is NULL when
+  // unused, and the sort is a parameter that picks one of the CASE columns (only SORTS keys reach it),
+  // so no SQL text is ever built, not even from our own constants (test/sql-params.test.js checks this).
+  db.function('dc_fold', { deterministic: true }, (t) => (t == null ? null : foldText(String(t))));
+  const listCount = db.prepare(`SELECT COUNT(*) AS n FROM expeditions
+    WHERE published = 1
+      AND (@cat IS NULL OR category = @cat)
+      AND (@ocean IS NULL OR region = @ocean)
+      AND (@dmin IS NULL OR depth_m BETWEEN @dmin AND @dmax)
+      AND (@daysmin IS NULL OR duration_days BETWEEN @daysmin AND @daysmax)
+      AND (@q IS NULL OR instr(dc_fold(name || ' ' || short_description || ' ' || location || ' ' || region || ' ' || category), @q) > 0)`);
+  const listPage = db.prepare(`SELECT * FROM expeditions
+    WHERE published = 1
+      AND (@cat IS NULL OR category = @cat)
+      AND (@ocean IS NULL OR region = @ocean)
+      AND (@dmin IS NULL OR depth_m BETWEEN @dmin AND @dmax)
+      AND (@daysmin IS NULL OR duration_days BETWEEN @daysmin AND @daysmax)
+      AND (@q IS NULL OR instr(dc_fold(name || ' ' || short_description || ' ' || location || ' ' || region || ' ' || category), @q) > 0)
+    ORDER BY
+      CASE WHEN @sort = 'hind-odavam' THEN price_eur END ASC,
+      CASE WHEN @sort = 'hind-kallim' THEN price_eur END DESC,
+      CASE WHEN @sort = 'sugavus' THEN depth_m END DESC,
+      CASE WHEN @sort = 'kestus' THEN duration_days END ASC,
+      start_date, id
+    LIMIT @limit OFFSET @offset`);
+
+  // query = req.query (strings, or arrays when a key repeats). Returns the rows of one page + paging.
+  function list(query = {}, { pageSize = LIST_PAGE_SIZE } = {}) {
+    const all = allPublished();
+    const s = site(all);
+    const state = listState(query, s);
+    const params = {
+      cat: s.categories.find((c) => c.key === state.kategooria)?.name ?? null,
+      ocean: s.oceans.find((o) => o.key === state.asukoht)?.name ?? null,
+      dmin: null, dmax: null, daysmin: null, daysmax: null,
+      q: state.q ? foldText(state.q) : null,
+    };
+    const depth = DEPTH_BANDS.find((b) => b.key === state.sugavus);
+    if (depth) Object.assign(params, { dmin: depth.min, dmax: depth.max });
+    const days = DAY_BANDS.find((b) => b.key === state.kestus);
+    if (days) Object.assign(params, { daysmin: days.min, daysmax: days.max });
+
+    const total = listCount.get(params).n;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    // Page bounds: no number, 0, negative or not a whole number -> page 1; past the end -> the last page.
+    const asked = /^\d+$/.test(state.lk) ? Number(state.lk) : 1;
+    const page = Math.min(Math.max(asked, 1), pages);
+    const byId = new Map(all.map((e) => [e.id, e]));
+    const rows = listPage.all({ ...params, sort: state.jarjesta, limit: pageSize, offset: (page - 1) * pageSize });
+    const items = rows.map((r) => byId.get(r.id));
+
+    const href = (over = {}) => listHref({ ...state, ...over });
+    return {
+      site: s,
+      state,
+      items,
+      total,
+      countText: total === 1 ? 'Leitud 1 ekspeditsioon' : `Leitud ${total} ekspeditsiooni`,
+      page,
+      pages,
+      paged: pages > 1,
+      prevHref: page > 1 ? href({ lk: String(page - 1) }) : null,
+      nextHref: page < pages ? href({ lk: String(page + 1) }) : null,
+      pageLinks: Array.from({ length: pages }, (_, i) => ({ n: i + 1, href: href({ lk: String(i + 1) }), current: i + 1 === page })),
+      resetHref: listHref({ jarjesta: state.jarjesta }),
+      activeFilters: ['asukoht', 'sugavus', 'kestus'].filter((k) => state[k]).length,
+    };
+  }
+
+  return { allPublished, site, detail, list };
+}
+
+// ----- list state (query string -> known values only) -----
+export const LIST_PAGE_SIZE = 6;
+export const DEFAULT_SORT = 'kuupaev';
+// The sort whitelist: the only values that reach the @sort parameter (the CASE columns in listPage).
+// Ties: start date, then id (as M3's stable JS sort).
+export const SORTS = {
+  kuupaev: 'start_date, id',
+  'hind-odavam': 'price_eur, start_date, id',
+  'hind-kallim': 'price_eur DESC, start_date, id',
+  sugavus: 'depth_m DESC, start_date, id',
+  kestus: 'duration_days, start_date, id',
+};
+export const SEARCH_MAX = 100;
+// Search is case- and accent-insensitive: "suvik" finds "süvik", "KERMADEC" finds "Kermadeci".
+export const foldText = (t) => t.toLocaleLowerCase('et').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const one = (v) => (typeof v === 'string' ? v : Array.isArray(v) && typeof v[0] === 'string' ? v[0] : '');
+
+// Unknown filter values count as "Kõik" (as M3's filters.js did); an unknown sort is the default sort.
+export function listState(query, s) {
+  const pick = (v, keys) => (keys.includes(v) ? v : '');
+  const q = one(query.q).replace(/\s+/g, ' ').trim().slice(0, SEARCH_MAX);
+  const sort = one(query.jarjesta);
+  return {
+    q,
+    kategooria: pick(one(query.kategooria), s.categories.map((c) => c.key)),
+    asukoht: pick(one(query.asukoht), s.oceans.map((o) => o.key)),
+    sugavus: pick(one(query.sugavus), DEPTH_BANDS.map((b) => b.key)),
+    kestus: pick(one(query.kestus), DAY_BANDS.map((b) => b.key)),
+    jarjesta: Object.hasOwn(SORTS, sort) ? sort : DEFAULT_SORT,
+    lk: one(query.lk).trim(),
+  };
+}
+
+// The list URL for a state: only the keys that are set, the default sort and page 1 left out.
+export function listHref(state) {
+  const p = new URLSearchParams();
+  for (const k of ['q', 'kategooria', 'asukoht', 'sugavus', 'kestus']) if (state[k]) p.set(k, state[k]);
+  if (state.jarjesta && state.jarjesta !== DEFAULT_SORT) p.set('jarjesta', state.jarjesta);
+  if (state.lk && state.lk !== '1') p.set('lk', state.lk);
+  const qs = p.toString();
+  return qs ? `/ekspeditsioonid/?${qs}` : '/ekspeditsioonid/';
 }

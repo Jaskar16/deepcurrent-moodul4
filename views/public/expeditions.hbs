@@ -6,6 +6,7 @@
   <title>Ekspeditsioonid 2027 – DeepCurrent</title>
   <meta name="description" content="Kuus süvamere bioloogia ekspeditsiooni 2027. aastal: vali asukoha, sügavuse ja kestuse järgi ning registreeru osalejaks.">
 {{> head-assets }}
+  <link rel="stylesheet" href="/css/m4-list.css">
 </head>
 <body class="page-light">
   {{> header light=true }}
@@ -23,17 +24,24 @@
     </div>
 
     <div class="wrap catalogue">
-      {{!-- Without JS the form stays hidden (.no-js) and the full list shows. --}}
-      <form class="filters" id="filtrid" action="/ekspeditsioonid/" method="get" data-filters>
+      {{!-- M4: the server filters, searches, sorts and pages (GET query). The form is visible without JS too
+           (public/css/m4-list.css); data-m4-filters instead of M3's data-filters, so M3's in-page filter
+           script stays off and public/js/m4.js only turns a change into the query URL. --}}
+      <form class="filters" id="filtrid" action="/ekspeditsioonid/" method="get" data-m4-filters>
+        <div class="field filters__search">
+          <label for="f-otsing">Otsi ekspeditsiooni</label>
+          <input id="f-otsing" type="search" name="q" value="{{list.state.q}}" maxlength="100" autocomplete="off" enterkeyhint="search">
+        </div>
+
         <fieldset class="chips">
           <legend class="visually-hidden">Kategooria</legend>
-          <label class="chip"><input type="radio" name="kategooria" value="" checked> <span>Kõik</span></label>
+          <label class="chip"><input type="radio" name="kategooria" value=""{{#unless list.state.kategooria}} checked{{/unless}}> <span>Kõik</span></label>
           {{#each site.categories}}
-          <label class="chip"><input type="radio" name="kategooria" value="{{key}}"> <span>{{name}}</span></label>
+          <label class="chip"><input type="radio" name="kategooria" value="{{key}}"{{#if checked}} checked{{/if}}> <span>{{name}}</span></label>
           {{/each}}
         </fieldset>
 
-        <button class="filters__toggle btn btn--ghost" type="button" aria-expanded="false" aria-controls="filtripaneel" data-filters-toggle hidden>Filtrid</button>
+        <button class="filters__toggle btn btn--ghost" type="button" aria-expanded="false" aria-controls="filtripaneel" data-filters-toggle hidden>Filtrid{{#if list.activeFilters}} ({{list.activeFilters}}){{/if}}</button>
 
         <div class="filters__panel" id="filtripaneel" data-filters-panel>
           <fieldset class="filters__fields">
@@ -42,55 +50,65 @@
               <label for="f-asukoht">Asukoht</label>
               <select id="f-asukoht" name="asukoht">
                 <option value="">Kõik</option>
-                {{#each site.oceans}}<option value="{{key}}">{{name}} ({{count}})</option>{{/each}}
+                {{#each site.oceans}}<option value="{{key}}"{{#if selected}} selected{{/if}}>{{name}} ({{count}})</option>{{/each}}
               </select>
             </div>
             <div class="field">
               <label for="f-sugavus">Sügavus</label>
               <select id="f-sugavus" name="sugavus">
                 <option value="">Kõik</option>
-                {{#each site.depthBands}}<option value="{{key}}">{{label}} ({{count}})</option>{{/each}}
+                {{#each site.depthBands}}<option value="{{key}}"{{#if selected}} selected{{/if}}>{{label}} ({{count}})</option>{{/each}}
               </select>
             </div>
             <div class="field">
               <label for="f-kestus">Kestus</label>
               <select id="f-kestus" name="kestus">
                 <option value="">Kõik</option>
-                {{#each site.dayBands}}<option value="{{key}}">{{label}} ({{count}})</option>{{/each}}
+                {{#each site.dayBands}}<option value="{{key}}"{{#if selected}} selected{{/if}}>{{label}} ({{count}})</option>{{/each}}
               </select>
             </div>
           </fieldset>
           <div class="filters__actions">
             <button class="btn btn--primary filters__apply" type="submit" data-filters-apply>Näita tulemusi</button>
-            <button class="filters__reset" type="reset" data-filters-reset>Tühjenda filtrid</button>
+            <a class="filters__reset" href="{{list.resetHref}}">Tühjenda filtrid</a>
           </div>
         </div>
 
         <div class="results-bar">
-          <p class="results-count" role="status" aria-live="polite" data-results-count>Leitud {{site.total}} ekspeditsiooni</p>
+          <p class="results-count" role="status" aria-live="polite" data-results-count>{{list.countText}}</p>
           <div class="field field--inline">
             <label for="f-jarjesta">Järjesta</label>
             <select id="f-jarjesta" name="jarjesta">
-              <option value="kuupaev">Varaseim kuupäev</option>
-              <option value="hind-odavam">Hind: odavam enne</option>
-              <option value="hind-kallim">Hind: kallim enne</option>
-              <option value="sugavus">Sügavus: sügavam enne</option>
-              <option value="kestus">Kestus: lühem enne</option>
+              {{#each sorts}}
+              <option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>
+              {{/each}}
             </select>
           </div>
         </div>
       </form>
 
-      <ul class="exp-list" role="list" data-results>
-        {{#each site.all}}
+      <ul class="exp-list" role="list" data-results{{#unless list.total}} hidden{{/unless}}>
+        {{#each list.items}}
         {{> exp-row }}
         {{/each}}
       </ul>
 
-      <div class="empty" data-empty hidden>
+      {{#if list.paged}}
+      <nav class="pager" aria-label="Leheküljed" data-pager>
+        <ul class="chips" role="list">
+          {{#if list.prevHref}}<li class="chip"><a href="{{list.prevHref}}" rel="prev"><span>Eelmine</span></a></li>{{/if}}
+          {{#each list.pageLinks}}
+          <li class="chip"><a href="{{href}}" aria-label="Lehekülg {{n}}"{{#if current}} aria-current="page"{{/if}}><span>{{n}}</span></a></li>
+          {{/each}}
+          {{#if list.nextHref}}<li class="chip"><a href="{{list.nextHref}}" rel="next"><span>Järgmine</span></a></li>{{/if}}
+        </ul>
+      </nav>
+      {{/if}}
+
+      <div class="empty" data-empty{{#if list.total}} hidden{{/if}}>
         <h2 class="empty__title">Nende valikutega ekspeditsiooni ei leidnud</h2>
         <p>Proovi mõnda filtrit muuta või vaata kõiki ekspeditsioone.</p>
-        <button class="btn btn--ghost" type="button" data-filters-clear>Tühjenda filtrid</button>
+        <a class="btn btn--ghost" href="/ekspeditsioonid/">Tühjenda filtrid</a>
       </div>
     </div>
   </main>

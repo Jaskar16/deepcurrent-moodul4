@@ -24,7 +24,7 @@ const INLINE_SCRIPT_HASHES = [...headAssets.matchAll(/<script>([\s\S]*?)<\/scrip
   (m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`
 );
 
-export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, mailer = createMailer(config.mail), contactLimit, formLimit, trustProxy = config.trustProxy }) {
+export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, mailer = createMailer(config.mail), contactLimit, formLimit, trustProxy = config.trustProxy, listPageSize = config.listPageSize }) {
   const app = express();
   app.locals.db = db;
 
@@ -92,7 +92,7 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
     res.json({ ok: ping.get().ok === 1 });
   });
 
-  app.use(publicRouter(db, { mailer, contactLimit, formLimit }));
+  app.use(publicRouter(db, { mailer, contactLimit, formLimit, listPageSize }));
 
   app.use((req, res) => {
     if (req.path.startsWith('/admin')) {
