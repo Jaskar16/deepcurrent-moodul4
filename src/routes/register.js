@@ -43,13 +43,16 @@ const donSuccess = (cents, frequency) => frequency === 'monthly'
   ? `Aitäh. Sinu igakuine ${euros(cents)}${NBSP}€ annetus on kirja pandud. Kuna see on õppetöö leht, raha ei liigu ja makseid ei tehta.`
   : `Aitäh. Sinu ${euros(cents)}${NBSP}€ annetus on kirja pandud. Kuna see on õppetöö leht, raha ei liikunud ja makset ei tehtud.`;
 
+// The guard in WHERE makes the seat count right even if two processes book at once: it takes the seats
+// only while enough are free (0 rows changed = refused). Exported so a test can run it without the pre-checks.
+export const TAKE_SEATS_SQL = 'UPDATE expeditions SET seats_free = seats_free - @n WHERE id = @id AND published = 1 AND seats_free >= @n';
+
 export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 15 * 60 * 1000 }) {
   const router = express.Router();
 
   const q = {
     expedition: db.prepare('SELECT id, name, price_eur, seats_free, start_date, end_date FROM expeditions WHERE slug = ? AND published = 1'),
-    // The guard in WHERE makes the seat count right even if two processes book at once.
-    takeSeats: db.prepare('UPDATE expeditions SET seats_free = seats_free - @n WHERE id = @id AND published = 1 AND seats_free >= @n'),
+    takeSeats: db.prepare(TAKE_SEATS_SQL),
     insertReg: db.prepare(`
       INSERT INTO registrations (expedition_id, participants, name, email, phone, experience, notes, adult, consent, total_eur)
       VALUES (@expedition_id, @participants, @name, @email, @phone, @experience, @notes, 1, 1, @total_eur)
