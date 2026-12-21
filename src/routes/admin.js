@@ -2,7 +2,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
-import { loginSchema, fieldErrors } from '../validation.js';
+import { loginSchema, fieldErrors, CONTACT_TOPICS } from '../validation.js';
 import { requireAdmin, adminLocals } from '../middleware/auth.js';
 import { generateToken, csrfLocals } from '../middleware/csrf.js';
 import { expeditionRoutes } from './admin-expeditions.js';
@@ -93,6 +93,33 @@ export function adminRouter(db, { images } = {}) {
     const flash = req.session.flash;
     delete req.session.flash;
     res.render('admin/dashboard', { title: 'Ekspeditsioonid', expeditions, flash });
+  });
+
+  // Contact messages: read-only, newest first, 20 per page (?lk=2). Everything is escaped by {{ }}.
+  const PER_PAGE = 20;
+  const countMessages = db.prepare('SELECT COUNT(*) AS n FROM contact_messages');
+  const pageOfMessages = db.prepare(`
+    SELECT m.id, m.name, m.email, m.topic, m.message, m.created_at, e.name AS expedition
+    FROM contact_messages m LEFT JOIN expeditions e ON e.id = m.expedition_id
+    ORDER BY m.created_at DESC, m.id DESC
+    LIMIT ? OFFSET ?
+  `);
+  router.get('/messages', (req, res) => {
+    const total = countMessages.get().n;
+    const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+    const asked = /^\d+$/.test(String(req.query.lk ?? '')) ? Number(req.query.lk) : 1;
+    const current = Math.min(Math.max(asked, 1), pages);
+    const messages = pageOfMessages.all(PER_PAGE, (current - 1) * PER_PAGE)
+      .map((m) => ({ ...m, topicLabel: CONTACT_TOPICS[m.topic] ?? m.topic }));
+    res.render('admin/messages', {
+      title: 'Kontaktisõnumid',
+      messages,
+      total,
+      current,
+      pages,
+      prev: current > 1 ? current - 1 : null,
+      next: current < pages ? current + 1 : null,
+    });
   });
 
   router.use(expeditionRoutes(db, { images }));

@@ -1,0 +1,40 @@
+<h1>Kontaktisõnumid</h1>
+<p><a href="/admin">← Ekspeditsioonid</a></p>
+<p>Andmebaasis on {{total}} sõnumit. Uuemad on eespool.</p>
+{{#if messages.length}}
+<div class="overflow-auto">
+  <table class="striped">
+    <thead>
+      <tr>
+        <th scope="col">Saadetud</th>
+        <th scope="col">Nimi</th>
+        <th scope="col">E-post</th>
+        <th scope="col">Teema</th>
+        <th scope="col">Sõnum</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each messages}}
+      <tr>
+        <td>{{created_at}}</td>
+        <th scope="row">{{name}}</th>
+        <td><a href="mailto:{{email}}">{{email}}</a></td>
+        <td>{{topicLabel}}{{#if expedition}}<br><small>{{expedition}}</small>{{/if}}</td>
+        <td class="message-text">{{message}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+{{#if (gt pages 1)}}
+<nav aria-label="Lehekülgede valik">
+  <ul>
+    {{#if prev}}<li><a href="/admin/messages?lk={{prev}}" rel="prev">← Uuemad</a></li>{{/if}}
+    <li>Lehekülg {{current}} / {{pages}}</li>
+    {{#if next}}<li><a href="/admin/messages?lk={{next}}" rel="next">Vanemad →</a></li>{{/if}}
+  </ul>
+</nav>
+{{/if}}
+{{else}}
+<p>Sõnumeid veel ei ole.</p>
+{{/if}}
