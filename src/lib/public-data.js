@@ -264,7 +264,7 @@ export function createPublicData(db) {
 }
 
 // ----- list state (query string -> known values only) -----
-export const LIST_PAGE_SIZE = 6;
+export const LIST_PAGE_SIZE = 4;
 export const DEFAULT_SORT = 'kuupaev';
 // The sort whitelist: the only values that reach the @sort parameter (the CASE columns in listPage).
 // Ties: start date, then id (as M3's stable JS sort).
