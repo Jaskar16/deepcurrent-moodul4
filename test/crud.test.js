@@ -127,3 +127,50 @@ test('SQL parameters: a name with quotes and SQL text is stored verbatim', async
   const row = s.db.prepare('SELECT name FROM expeditions WHERE name = ?').get(name);
   await check(t, 'Create with SQL text in the name -> 303 + stored as typed, table intact', r.status === 303 && row?.name === name && s.count() === 7, `${r.status}, rows ${s.count()}`);
 });
+
+// Codex review M4 (high): an edit page opened before a booking used to put the booked seat back on save.
+// The form now carries the free seats it was opened with; a save after a booking is refused (409).
+test('edit: a stale form can not undo a booking (409, nothing saved); a fresh form saves', async (t) => {
+  const s = await setup(t);
+  const slug = 'kermadeci-suvik';
+  const exp = s.bySlug(slug);
+  let r = await s.c.req(`/admin/expeditions/${exp.id}/edit`);
+  const token = tokenOf(r.body);
+  const loaded = r.body.match(/name="seats_free_loaded" value="(\d+)"/)?.[1];
+  await check(t, 'Edit form carries the hidden seats_free_loaded = DB value', loaded === String(exp.seats_free) && exp.seats_free === 3, `${loaded} vs ${exp.seats_free}`);
+  // Everything the form would send back, as the admin saw it (only the price is changed by hand).
+  const form = { _csrf: token, seats_free_loaded: loaded };
+  for (const k of ['name', 'category', 'short_description', 'description', 'location', 'region', 'coordinates', 'depth_m',
+    'duration_days', 'price_eur', 'start_date', 'end_date', 'seats_total', 'seats_free', 'difficulty']) form[k] = exp[k] == null ? '' : String(exp[k]);
+  for (const k of ['featured', 'popular', 'published']) if (exp[k]) form[k] = 'on';
+  form.price_eur = String(exp.price_eur + 100);
+
+  // A visitor books 2 seats while the edit page is open (real registration form).
+  const v = client(s.base);
+  r = await v.req('/registreerimine/');
+  r = await v.req('/registreerimine/ekspeditsioon', { method: 'POST', form: {
+    _csrf: tokenOf(r.body), ekspeditsioon: slug, osalejad: '2', nimi: 'Mari Maasikas', email: 'mari@example.com',
+    telefon: '', kogemus: 'moningane', markus: '', vanus: 'jah', nousolek: 'jah' } });
+  const afterBooking = s.byId(exp.id).seats_free;
+  await check(t, 'Booking took 2 seats (3 -> 1)', r.status === 303 && afterBooking === 1, `${r.status}, ${afterBooking}`);
+
+  r = await s.c.req(`/admin/expeditions/${exp.id}`, { method: 'POST', form });
+  let row = s.byId(exp.id);
+  await check(t, 'Saving the stale form -> 409 with the Estonian message', r.status === 409 &&
+    r.body.includes('Kohtade arv muutus vahepeal (keegi registreerus). Laadi leht uuesti ja kontrolli.'), `${r.status}`);
+  await check(t, 'Nothing saved: seats stay 1, price unchanged', row.seats_free === 1 && row.price_eur === exp.price_eur, `seats ${row.seats_free}, price ${row.price_eur}`);
+  await check(t, 'The 409 form shows the current free seats and carries them as the new loaded value',
+    /name="seats_free_loaded" value="1"/.test(r.body) && /name="seats_free"[^>]*value="1"/.test(r.body), r.body.match(/name="seats_free[^>]*>/g)?.join(' '));
+
+  // A fresh form (opened after the booking) saves normally.
+  r = await s.c.req(`/admin/expeditions/${exp.id}/edit`);
+  const fresh = r.body.match(/name="seats_free_loaded" value="(\d+)"/)?.[1];
+  r = await s.c.req(`/admin/expeditions/${exp.id}`, { method: 'POST', form: { ...form, _csrf: tokenOf(r.body), seats_free_loaded: fresh, seats_free: '1' } });
+  row = s.byId(exp.id);
+  await check(t, 'Fresh form -> 303, price saved, seats 1', r.status === 303 && row.price_eur === exp.price_eur + 100 && row.seats_free === 1,
+    `${r.status}, price ${row.price_eur}, seats ${row.seats_free}`);
+  // Garbage in the hidden field never matches.
+  r = await s.c.req(`/admin/expeditions/${exp.id}`, { method: 'POST', form: { ...form, _csrf: tokenOf((await s.c.req(`/admin/expeditions/${exp.id}/edit`)).body), seats_free_loaded: 'x', seats_free: '3' } });
+  row = s.byId(exp.id);
+  await check(t, 'A non-number seats_free_loaded -> 409, seats stay 1', r.status === 409 && row.seats_free === 1, `${r.status}, seats ${row.seats_free}`);
+});

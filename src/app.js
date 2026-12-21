@@ -7,6 +7,7 @@ import { ROOT, config } from './config.js';
 import { helpers } from './helpers.js';
 import { sessionMiddleware } from './middleware/session.js';
 import { csrfProtection } from './middleware/csrf.js';
+import { imageAccess } from './middleware/image-access.js';
 import { adminRouter } from './routes/admin.js';
 import { UPLOAD_PATH } from './routes/admin-images.js';
 import { createImageService } from './lib/images.js';
@@ -47,6 +48,13 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
     })
   );
 
+  if (config.isProduction) app.set('trust proxy', 1); // HTTPS terminates at the host's proxy
+  const sessionStore = new SqliteSessionStore(db);
+  app.locals.sessionStore = sessionStore; // server.js and the tests call close() on shutdown
+  const session = sessionMiddleware({ secret: sessionSecret, isProduction: config.isProduction, store: sessionStore });
+
+  // Images of unpublished expeditions: 404 for visitors, admins only (src/middleware/image-access.js).
+  app.use(imageAccess(db, { session, notFound: renderNotFound }));
   app.use(express.static(path.join(ROOT, 'public')));
   // Uploaded expedition images (WebP made by sharp; the folder is git-ignored).
   app.use('/uploads', express.static(uploadsDir, { index: false }));
@@ -54,10 +62,7 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
   app.use('/vendor/pico', express.static(path.join(ROOT, 'node_modules/@picocss/pico/css')));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
-  if (config.isProduction) app.set('trust proxy', 1); // HTTPS terminates at the host's proxy
-  const sessionStore = new SqliteSessionStore(db);
-  app.locals.sessionStore = sessionStore; // server.js and the tests call close() on shutdown
-  app.use(sessionMiddleware({ secret: sessionSecret, isProduction: config.isProduction, store: sessionStore }));
+  app.use(session);
   // From here on, every state-changing request needs a valid CSRF token.
   // The one multipart form (image upload) is checked inside its route, right after multer has
   // read the body. Every other multipart POST still goes through the check here and gets 403.

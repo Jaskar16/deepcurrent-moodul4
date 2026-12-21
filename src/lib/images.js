@@ -22,6 +22,9 @@ export class ImageError extends Error {}
 
 export function createImageService({ db, uploadsDir }) {
   const uploadDir = path.join(uploadsDir, 'expeditions');
+  // A batch is made here first; files move to uploadDir only when every file of the batch worked.
+  // Same disk as uploadDir (rename, not copy); a dot folder, so the /uploads static handler never serves it.
+  const stagingDir = path.join(uploadsDir, '.staging');
   const q = {
     list: db.prepare('SELECT * FROM expedition_images WHERE expedition_id = ? ORDER BY sort, id'),
     get: db.prepare('SELECT * FROM expedition_images WHERE id = ? AND expedition_id = ?'),
@@ -49,8 +52,10 @@ export function createImageService({ db, uploadsDir }) {
     };
   }
 
-  // Checks the bytes, then writes <random>-<w>.webp for each target width that is not wider
-  // than the original (never upscaled). Returns { file, widths }.
+  const fileNames = ({ file, widths }) => widths.split(',').map((w) => `${file}-${w}.webp`);
+
+  // Checks the bytes, then writes <random>-<w>.webp into the staging folder for each target width that
+  // is not wider than the original (never upscaled). Returns { file, widths }.
   async function processUpload(buffer) {
     if (!sniffImageType(buffer)) {
       throw new ImageError('See fail ei ole JPEG-, PNG- ega WebP-pilt.');
@@ -68,35 +73,61 @@ export function createImageService({ db, uploadsDir }) {
     let widths = TARGET_WIDTHS.filter((w) => w <= width);
     if (widths.length === 0) widths = [width];
     const file = crypto.randomBytes(12).toString('hex');
-    await fs.mkdir(uploadDir, { recursive: true });
+    await fs.mkdir(stagingDir, { recursive: true });
     try {
       for (const w of widths) {
         await sharp(buffer, { limitInputPixels: MAX_PIXELS })
           .rotate() // apply EXIF orientation; metadata (GPS etc.) is dropped by default
           .resize({ width: w, withoutEnlargement: true })
           .webp({ quality: 78 })
-          .toFile(path.join(uploadDir, `${file}-${w}.webp`));
+          .toFile(path.join(stagingDir, `${file}-${w}.webp`));
       }
     } catch {
-      await removeFiles([{ source: 'upload', file, widths: widths.join(',') }]);
+      await removeFrom(stagingDir, [{ file, widths: widths.join(',') }]);
       throw new ImageError('Pilti ei õnnestunud töödelda. Proovi teist faili.');
     }
     return { file, widths: widths.join(',') };
   }
 
-  async function addImage(expeditionId, buffer, alt) {
-    const { file, widths } = await processUpload(buffer);
-    q.insert.run({ expedition_id: expeditionId, file, alt, sort: q.nextSort.get(expeditionId).n, widths });
+  const insertBatch = db.transaction((expeditionId, done) => {
+    let sort = q.nextSort.get(expeditionId).n;
+    for (const img of done) q.insert.run({ expedition_id: expeditionId, file: img.file, alt: img.alt, sort: sort++, widths: img.widths });
+  });
+
+  // All or nothing for one upload batch (items: [{ buffer, alt }]): 1) every file is processed into the
+  // staging folder, 2) the files move to uploadDir, 3) all rows are inserted in one transaction.
+  // Any failure deletes what this batch wrote (staging + moved files); the transaction leaves no row.
+  // A crash in the middle of step 2 can leave unused files behind (README, known limits).
+  async function addImages(expeditionId, items) {
+    const done = [];
+    const moved = [];
+    try {
+      for (const item of items) done.push({ ...(await processUpload(item.buffer)), alt: item.alt });
+      await fs.mkdir(uploadDir, { recursive: true });
+      for (const img of done) {
+        for (const name of fileNames(img)) {
+          await fs.rename(path.join(stagingDir, name), path.join(uploadDir, name));
+          moved.push(name);
+        }
+      }
+      insertBatch(expeditionId, done);
+    } catch (e) {
+      await removeFrom(stagingDir, done);
+      for (const name of moved) await fs.rm(path.join(uploadDir, name), { force: true });
+      throw e;
+    }
+  }
+
+  async function removeFrom(dir, rows) {
+    for (const img of rows) {
+      if (!/^[a-f0-9]{24}$/.test(img.file)) continue;
+      for (const name of fileNames(img)) await fs.rm(path.join(dir, name), { force: true });
+    }
   }
 
   // Only uploaded files are deleted from disk; seed images are shared between expeditions.
   async function removeFiles(rows) {
-    for (const img of rows) {
-      if (img.source !== 'upload' || !/^[a-f0-9]{24}$/.test(img.file)) continue;
-      for (const w of img.widths.split(',')) {
-        await fs.rm(path.join(uploadDir, `${img.file}-${w}.webp`), { force: true });
-      }
-    }
+    await removeFrom(uploadDir, rows.filter((img) => img.source === 'upload'));
   }
 
   async function removeImage(expeditionId, imageId) {
@@ -129,7 +160,7 @@ export function createImageService({ db, uploadsDir }) {
     uploadDir,
     viewLocals: (expeditionId) => ({ images: q.list.all(expeditionId).map(withUrls) }),
     filesOf: (expeditionId) => q.list.all(expeditionId),
-    addImage,
+    addImages,
     removeImage,
     removeFiles,
     move,

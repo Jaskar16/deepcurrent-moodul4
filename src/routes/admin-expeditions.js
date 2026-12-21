@@ -44,13 +44,15 @@ export function expeditionRoutes(db, { images } = {}) {
       start_date = @start_date, end_date = @end_date, seats_total = @seats_total, seats_free = @seats_free,
       difficulty = @difficulty, featured = @featured, popular = @popular, published = @published,
       updated_at = datetime('now')
-    WHERE id = @id
+    WHERE id = @id AND (@seats_free_loaded IS NULL OR seats_free = @seats_free_loaded)
   `);
   const countRegistrations = db.prepare('SELECT COUNT(*) AS n FROM registrations WHERE expedition_id = ?');
   const countImages = db.prepare('SELECT COUNT(*) AS n FROM expedition_images WHERE expedition_id = ?');
   const remove = db.prepare('DELETE FROM expeditions WHERE id = ?');
 
   const formLocals = { categories: CATEGORIES, difficulties: DIFFICULTIES };
+  // New wording (not yet approved by the owner): shown when seats changed between opening and saving the form.
+  const SEATS_CHANGED = 'Kohtade arv muutus vahepeal (keegi registreerus). Laadi leht uuesti ja kontrolli.';
 
   // Loads the expedition named in :id or answers 404.
   router.param('id', (req, res, next, id) => {
@@ -94,6 +96,8 @@ export function expeditionRoutes(db, { images } = {}) {
       title: `Muuda: ${expedition.name}`,
       expedition,
       values: expedition,
+      // The free seats this form was rendered with; the save only applies if the DB still has this value.
+      seatsFreeLoaded: String(expedition.seats_free),
       hasImages: Boolean(images),
       altValues: {},
       ...images?.viewLocals(expedition.id),
@@ -111,19 +115,44 @@ export function expeditionRoutes(db, { images } = {}) {
 
   router.post('/expeditions/:id', (req, res) => {
     const { data, errors } = validateExpedition(req.body ?? {});
+    // seats_free_loaded (hidden field, always sent by the edit form): the free seats the admin saw.
+    // Absent (older clients, scripts) = no check, as before. Present but not a number = never matches.
+    const loadedRaw = req.body?.seats_free_loaded;
+    const hasLoaded = typeof loadedRaw === 'string';
+    const seatsFreeLoaded = !hasLoaded ? null : /^\d{1,6}$/.test(loadedRaw) ? Number(loadedRaw) : -1;
     if (errors) {
       return renderForm(res, 'admin/expedition-edit', 422, {
         title: `Muuda: ${req.expedition.name}`,
         expedition: req.expedition,
         values: typedValues(req.body),
         errors,
+        seatsFreeLoaded: hasLoaded ? loadedRaw : undefined, // keep what the form was opened with
         hasImages: Boolean(images),
         altValues: {},
         ...images?.viewLocals(req.expedition.id),
       });
     }
     // The slug stays as it was created, so links to the public page don't break when the name is edited.
-    update.run({ ...data, id: req.expedition.id });
+    // One statement: the seat check and the write can not be split by a booking in between.
+    const { changes } = update.run({ ...data, id: req.expedition.id, seats_free_loaded: seatsFreeLoaded });
+    if (changes === 0) {
+      // A registration (or another admin) changed seats_free after this form was opened: save nothing,
+      // show the typed form again with the current free seats, so a booked seat is never put back silently.
+      const current = findById.get(req.expedition.id);
+      if (!current) {
+        return res.status(404).render('error', { title: 'Ei leitud', message: 'Sellist ekspeditsiooni ei ole.' });
+      }
+      return renderForm(res, 'admin/expedition-edit', 409, {
+        title: `Muuda: ${current.name}`,
+        expedition: current,
+        values: { ...typedValues(req.body), seats_free: String(current.seats_free) },
+        formError: SEATS_CHANGED,
+        seatsFreeLoaded: String(current.seats_free),
+        hasImages: Boolean(images),
+        altValues: {},
+        ...images?.viewLocals(current.id),
+      });
+    }
     req.session.flash = 'Muudatused on salvestatud.';
     res.redirect(303, `/admin/expeditions/${req.expedition.id}/edit`);
   });

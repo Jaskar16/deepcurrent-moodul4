@@ -5,6 +5,7 @@
 {{/if}}
 <form method="post" action="{{action}}" novalidate>
   <input type="hidden" name="_csrf" value="{{csrfToken}}">
+  {{#if seatsFreeLoaded}}<input type="hidden" name="seats_free_loaded" value="{{seatsFreeLoaded}}">{{/if}}
 
   <fieldset>
     <legend><strong>Põhiandmed</strong></legend>
