@@ -87,7 +87,7 @@
                 </div>
               </div>
 
-              <fieldset class="form-field" id="r-kogemus" aria-describedby="r-kogemus-abi">
+              <fieldset class="form-field" id="r-kogemus" tabindex="-1" aria-describedby="r-kogemus-abi">
                 <legend>Varasem kogemus merel <span class="req" aria-hidden="true">*</span></legend>
                 <p class="form-field__help" id="r-kogemus-abi">Kõik tasemed on oodatud. Küsime, et paigutada sind sobivasse vahetusse.</p>
                 <div class="options">
@@ -167,7 +167,7 @@
             {{> server-summary don }}
             <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
 
-            <fieldset class="form-field" id="a-summa">
+            <fieldset class="form-field" id="a-summa" tabindex="-1">
               <legend class="visually-hidden">Summa</legend>
               <div class="amounts">
                 <label class="amount"><input type="radio" name="summa" value="25"{{#if (eq don.values.summa "25")}} checked{{/if}}{{#if don.errors.summa}} aria-invalid="true" aria-describedby="a-summa-viga"{{/if}} required> <span><span class="amount__value num">25&nbsp;€</span> <span class="amount__text">Ühe süvamere isendi pildistamine ja kirjeldamine laboris</span></span></label>
@@ -186,7 +186,7 @@
               <p class="form-field__error" id="a-muu-viga"{{#unless don.errors.muu_summa}} hidden{{/unless}}>{{don.errors.muu_summa}}</p>
             </div>
 
-            <fieldset class="form-field" id="a-sagedus">
+            <fieldset class="form-field" id="a-sagedus" tabindex="-1">
               <legend>Annetuse sagedus <span class="req" aria-hidden="true">*</span></legend>
               <div class="options options--row">
                 <label class="option"><input type="radio" name="sagedus" value="uhekordne" required{{#if (eq don.values.sagedus "uhekordne")}} checked{{/if}}{{#if don.errors.sagedus}} aria-invalid="true" aria-describedby="a-sagedus-viga"{{/if}}> <span><strong>Ühekordne</strong></span></label>
