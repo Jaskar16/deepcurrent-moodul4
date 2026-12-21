@@ -21,6 +21,18 @@ export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   dbFile: path.resolve(ROOT, process.env.DB_FILE || 'data/deepcurrent.db'),
   uploadsDir: path.resolve(ROOT, process.env.UPLOADS_DIR || 'uploads'),
+  // Mail: SMTP when SMTP_HOST is set, otherwise .eml files in OUTBOX_DIR (src/lib/mailer.js).
+  mail: {
+    smtp: {
+      host: process.env.SMTP_HOST || '',
+      port: Number(process.env.SMTP_PORT || 587),
+      user: process.env.SMTP_USER || '',
+      pass: process.env.SMTP_PASS || '',
+    },
+    outboxDir: path.resolve(ROOT, process.env.OUTBOX_DIR || 'data/outbox'),
+    to: process.env.MAIL_TO || 'info@deepcurrent.example',
+    from: process.env.MAIL_FROM || 'DeepCurrent <noreply@deepcurrent.example>',
+  },
   sessionSecret: () => required('SESSION_SECRET'),
   adminEmail: () => required('ADMIN_EMAIL'),
   adminPassword: () => required('ADMIN_PASSWORD'),

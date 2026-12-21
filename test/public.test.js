@@ -102,8 +102,9 @@ test('Public forms: CSRF token, real POST routes, 403 without a token', async (t
     await check(t, `POST ${p} without a token -> 403`, r.status === 403, `${r.status}`);
     r = await c.req(p, { method: 'POST', form: { nimi: 'Mari', _csrf: 'vale' } });
     await check(t, `POST ${p} with a wrong token -> 403`, r.status === 403, `${r.status}`);
+    if (p === '/kontakt/') continue; // the contact form works since M4-3b: test/contact.test.js
     r = await c.req(p, { method: 'POST', form: { nimi: 'Mari', _csrf: token } });
-    await check(t, `POST ${p} with the token -> 501 (stored in M4-3b), says nothing was saved`, r.status === 501 && r.body.includes('ei salvestatud'), `${r.status}`);
+    await check(t, `POST ${p} with the token -> 501 (stored in M4-3c), says nothing was saved`, r.status === 501 && r.body.includes('ei salvestatud'), `${r.status}`);
   }
 });
 

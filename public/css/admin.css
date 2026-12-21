@@ -13,3 +13,4 @@ button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
 /* Header logo: L5 medium horizontal lockup (brand/logo/), light or dark file by the colour scheme Pico follows. */
 .admin-logo { display: inline-flex; padding: 0; }
 .admin-logo img { height: 2.25rem; width: auto; display: block; }
+.message-text { white-space: pre-line; min-width: 18rem; }

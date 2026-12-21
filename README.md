@@ -68,7 +68,7 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 - `scripts/` migrate, seed, assets, dump and the Docker start script
 - `test/` integration tests (`helpers.js` = throwaway DB, app, cookie client)
 - `seed/` expedition data (from the content plan) and image alt texts (draft, not yet approved)
-- `src/` app: `app.js` (app factory), `server.js`, `routes/` (`admin.js`, `admin-expeditions.js`, `admin-images.js`), `middleware/` (session, CSRF, admin guard), `lib/` (`slug.js`, `images.js`), `validation.js`, `helpers.js` (Handlebars: numbers as "4 850 m", "4 900 €")
+- `src/` app: `app.js` (app factory), `server.js`, `routes/` (`admin.js`, `admin-expeditions.js`, `admin-images.js`, `public.js`, `contact.js`), `middleware/` (session, CSRF, admin guard), `lib/` (`slug.js`, `images.js`, `mailer.js`, `public-data.js`), `validation.js`, `helpers.js` (Handlebars: numbers as "4 850 m", "4 900 €")
 - `public/` admin CSS; `public/images/expeditions/` seed images (copied, git-ignored)
 - `uploads/expeditions/` images uploaded in the admin (git-ignored, created on first upload)
 - `views/` Handlebars layouts and views: `admin/`, `public/` (module 3 pages), `partials/` (M3 partials are generated copies)
@@ -83,10 +83,11 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 | `GET /ekspeditsioonid/:slug/` | `views/public/expedition.hbs` | Detail page with the image carousel (images from `expedition_images`, in their admin order) and "Vaata ka" (the next three by date). Unknown or unpublished slug: 404 |
 | `GET /kontakt/` | `views/public/contact.hbs` | Contact form (CSRF token; starts the 2 h session cookie) |
 | `GET /registreerimine/` | `views/public/register.hbs` | Registration (`#ekspeditsioon`) and donation (`#annetus`) forms (CSRF tokens) |
-| `POST /kontakt/`, `POST /registreerimine/ekspeditsioon`, `POST /registreerimine/annetus` | | The forms' final routes. CSRF is checked first (403 without a valid token); saving the data is the next step (M4-3b), until then **501** "nothing was saved" |
+| `POST /kontakt/` | `views/public/contact.hbs` | The contact form works: see "Contact form and mail" below |
+| `POST /registreerimine/ekspeditsioon`, `POST /registreerimine/annetus` | | The forms' final routes. CSRF is checked first (403 without a valid token); saving the data is the next step (M4-3c), until then **501** "nothing was saved" |
 | anything else | `views/public/not-found.hbs` | M3's 404 page, status 404 (`/admin/...` keeps the plain admin 404) |
 
-Only **published** expeditions ever reach these pages (`src/lib/public-data.js` reads `WHERE published = 1`): cards, slider, list, counts, filter options, "Vaata ka", the form dropdowns and the detail page.
+Only **published** expeditions ever reach these pages (`src/lib/public-data.js` reads `WHERE published = 1`): cards, slider, list, counts, filter options, "Vaata ka", the form dropdowns, the footer links and the detail page.
 
 **How the views stay identical to module 3.** The page templates in `views/public/` are copies of the M3 sources (`index.html`, `ekspeditsioonid/index.html`, `src/pages/expedition.html`, `kontakt/`, `registreerimine/`, `404.html`) with three changes: the `<head>` asset block is the `head-assets` partial, the forms got `action` + a hidden `_csrf` field, and comments. `src/lib/public-data.js` turns the database rows into the same view object M3's `vite.config.js` built from its JSON (Estonian keys, "4 850" numbers, date ranges, depth zones), so the shared partials render unchanged. Expedition pictures come from the database (`views/partials/picture.hbs` is M4's own: WebP 800/1600 for seed images, the uploaded widths for uploads; no picture = an empty frame).
 
@@ -94,11 +95,29 @@ Only **published** expeditions ever reach these pages (`src/lib/public-data.js` 
 - `public/assets/` (the hashed CSS/JS bundle and the hero-sonar chunk, old files removed first), `public/fonts/`, `public/brand/`, the favicons and `site.webmanifest`
 - the static images the markup uses (`01-hero-station-*`, `06-mascot-seahorse-*`, `07-texture-*`) into `public/images/`
 - `views/partials/head-assets.hbs`, generated from `dist/index.html` (the hashed file names) + `<script src="/js/m4.js">`
-- the M3 partials `header`, `footer`, `logo`, `gauge`, `exp-card`, `exp-row`, `depth-scale`, `form-summary`, plus `src/lib/depth.js` and `src/lib/m3-alt-tekstid.json`
+- the M3 partials `header`, `logo`, `gauge`, `exp-card`, `exp-row`, `depth-scale`, `form-summary`, plus `src/lib/depth.js` and `src/lib/m3-alt-tekstid.json`
+- **not** `footer.hbs`: moodul4 owns it since M4-3b. Its three expedition links come from the database (the first three featured, published expeditions, names from copy-et.md), so an unpublished expedition never leaves a dead link, and its bottom line names the session cookie. If M3's footer changes, copy the change by hand.
 
 Why committed copies and not only a copy step: moodul4 then runs on its own (a zip or a clean clone needs no moodul3 build), and the tests are deterministic. Why still a script: when module 3 changes (the hero effect is still open), rebuild M3, run `npm run assets` once and commit; nothing is edited by hand. Don't edit the generated files; edit M3 and copy again.
 
 **M4 additions on top of M3's script.** `public/js/m4.js`: M3's `forms.js` checks the fields and then only pretended to send. In M4, when M3 finds no errors, `m4.js` submits the form for real (`form.submit()`) and switches off M3's fake success step. Without JS the browser's own checks run and the form POSTs normally. The CSP allows M3's one inline script (the `no-js` → `js` swap) by its SHA-256 hash (computed from `head-assets.hbs` at start), so scripts stay `'self'` only.
+
+## Contact form and mail
+`POST /kontakt/` (`src/routes/contact.js`), in this order:
+1. **CSRF** (app.js): no or wrong token → 403 "Lehe seanss aegus. Laadi leht uuesti ja saada sõnum veel kord."
+2. **Rate limit**: 10 submissions per IP in 15 minutes (valid or not) → 429 with the typed values kept.
+3. **Honeypot**: a hidden `veebileht` field; if it is filled (a bot), the user is redirected like a success but nothing is stored or sent.
+4. **Validation** (`validateContact` in `src/validation.js`, zod, copy-et.md messages = the same as M3's `forms.js`): name 1–100 and on one line, e-mail format and max 254, topic one of four, message 10–2 000 characters, consent ticked. CR/LF in the name or e-mail (they go into the mail headers) is refused. Errors → 422, the same page with the error summary, a message under each field and what was typed.
+5. **Store** in `contact_messages`, then **mail** the admin (`MAIL_TO`, Reply-To = the sender).
+6. **Redirect** (303) back to `/kontakt/`, which shows the result once: copy-et.md's success text, or, if the mail failed, copy-et.md's failure text with the typed values (the message is already stored and listed in the admin; the error goes to the server log, never to the page).
+
+**Mail setup.** Settings in `.env` (see `.env.example`):
+- Without `SMTP_HOST` (default, and in every test): Nodemailer builds each mail exactly as it would send it and writes it as an `.eml` file to `OUTBOX_DIR` (default `data/outbox/`). Open one in any mail program or text editor. `data/` is git-ignored and is never served over HTTP (a test checks this). **The outbox proves the mail is built and handed to the transport, not that it is delivered.**
+- Real sending: set `SMTP_HOST`, `SMTP_PORT` (587 = STARTTLS, 465 = TLS), `SMTP_USER`, `SMTP_PASS` from your mail provider, `MAIL_TO` (the admin inbox) and `MAIL_FROM`, and restart. **Untested here: it needs an SMTP account.**
+
+**Admin.** `/admin/messages` (link on the dashboard): all contact messages, newest first, 20 per page (`?lk=2`), read-only. Everything stored is shown escaped.
+
+**Cookie.** The form pages set the `dc.sid` session cookie, because the CSRF token lives in the session. It is strictly necessary for the form's security, so there is no consent banner; the footer says so (copy-et.md: "Kasutame ainult vormide turvalisuseks vajalikku küpsist.").
 
 ## Admin guide: expeditions and images
 Log in at `/admin`. The dashboard lists every expedition with **Muuda** (edit) and **Kustuta** (delete) links.
@@ -123,10 +142,12 @@ Log in at `/admin`. The dashboard lists every expedition with **Muuda** (edit) a
 |---|---|
 | Passwords hashed (bcrypt, 12 rounds) | `scripts/seed.js`, `src/routes/admin.js` |
 | Parameterised queries only | every `db.prepare(...)` uses `?` or `@name` |
-| Server-side validation | `src/validation.js` (zod): login, expedition (create + edit share one schema), alt text |
+| Server-side validation | `src/validation.js` (zod): login, expedition (create + edit share one schema), alt text, contact form (incl. consent, max lengths, no CR/LF in mail header values) |
 | Safe uploads | `src/routes/admin-images.js` + `src/lib/images.js`: multer memory storage, 8 MB / 3 files limit, type from magic bytes, sharp re-encodes to WebP (drops EXIF/GPS), random file names, pixel limit |
 | CSRF on state-changing forms | `src/middleware/csrf.js` (csrf-sync), applied to every POST in `src/app.js`; the image upload form (multipart) is checked in its route right after multer reads the body |
 | Secrets in `.env` | `src/config.js`; `.env` is in `.gitignore` and `.dockerignore`; without `SESSION_SECRET` the server refuses to start (`test/config.test.js`) |
+
+Contact form: rate limit (10 per IP per 15 min), honeypot, CR/LF refused in mail header values, admin list escaped.
 
 Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/lib/session-store.js`, expired ones pruned every 15 min), new session id on login, 5 failed logins per IP per 15 min, security headers (helmet).
 
@@ -135,4 +156,5 @@ Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/li
 - M4-2: expedition create/edit/delete, image upload/reorder/remove, number format, smoke checks for all of it.
 - M4-4: `node --test` integration tests, sessions in SQLite (a restart keeps the admin logged in), Dockerfile + compose (build not yet run), GitHub Actions workflow (not run on GitHub yet), install guide, `docs/dump.sql`.
 - M4-3a: public pages from module 3 served from the database (Home, list, detail, contact, registration, 404), forms with CSRF tokens posting to their final routes (501 until M4-3b), `npm run assets` copies the M3 build.
-- Next (M4-3b): storing the contact messages, registrations and donations.
+- M4-3b: the contact form works (validation, CSRF, rate limit, honeypot, stored, mail to the admin via SMTP or the file outbox, PRG), admin list of contact messages, footer links from the database, cookie line.
+- Next (M4-3c): storing registrations and donations, their mails and admin lists.

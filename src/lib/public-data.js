@@ -26,6 +26,13 @@ const SLIDE_TEXT = {
   'porcupine-suvatasandik': 'Lühike ja rahulik reis peaaegu viie kilomeetri sügavuse põhja kohale.',
 };
 
+// Footer link names (copy-et.md, footer "Ekspeditsioonid"), keyed by slug; others use the full name.
+const FOOTER_NAME = {
+  'mustad-suitsetajad': 'Mustad suitsetajad',
+  'kermadeci-suvik': 'Kermadeci süvik',
+  'frami-vain': 'Jää all Frami väinas',
+};
+
 export const slugify = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Filter bands (copy-et.md section 2). "kuni" includes the limit, "üle 4 000" = > 4 000.
@@ -83,6 +90,7 @@ function toView(row, images) {
     zoneLine: z.line,
     zoneIdx: zoneIndex(row.depth_m),
     image: pics[0] ?? null,
+    footerNimi: FOOTER_NAME[row.slug] ?? row.name,
     slideText: SLIDE_TEXT[row.slug] ?? keepNumbers(row.short_description),
     seatsText: seatsText(row.seats_free),
     full: row.seats_free === 0,

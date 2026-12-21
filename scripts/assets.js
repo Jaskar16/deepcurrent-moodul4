@@ -44,7 +44,8 @@ const SITE_DIRS = ['assets', 'fonts', 'brand'];
 // Static (non-expedition) images the page markup uses: hero photo, mascot, texture.
 const SITE_IMAGE = /^(01-hero-station|06-mascot-seahorse|07-texture)/;
 // Partials used as-is. picture.hbs (DB images) and head-assets.hbs (built file names) are M4's own.
-const M3_PARTIALS = ['depth-scale', 'exp-card', 'exp-row', 'footer', 'form-summary', 'gauge', 'header', 'logo'];
+// footer.hbs is not copied: moodul4 owns it (expedition links from the database, cookie line).
+const M3_PARTIALS = ['depth-scale', 'exp-card', 'exp-row', 'form-summary', 'gauge', 'header', 'logo'];
 
 export function copySiteAssets() {
   const dist = path.resolve(ROOT, process.env.M3_DIST || '../moodul3/dist');
