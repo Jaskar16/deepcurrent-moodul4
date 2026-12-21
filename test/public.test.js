@@ -35,7 +35,13 @@ test('Every public page renders from the database', async (t) => {
     `${slugsIn(r.body)} | ${slidesIn(r.body)}`);
   await check(t, 'Home: built M3 CSS/JS linked, hero photo from /images', /\/assets\/main-[\w-]+\.css/.test(r.body) && /\/assets\/main-[\w-]+\.js/.test(r.body) && r.body.includes('/images/01-hero-station-16x9-1200.webp'));
   r = await c.req('/ekspeditsioonid/');
-  await check(t, 'List: all 6 by start date, count "Leitud 6 ekspeditsiooni"', slugsIn(r.body).join() === BY_DATE.join() && r.body.includes('Leitud 6 ekspeditsiooni'), slugsIn(r.body).join());
+  // Default page size 4 (Jaskar, 2026-12-21): page 1 = the first 4 by start date, page 2 = the last 2.
+  await check(t, 'List page 1: first 4 by start date, count "Leitud 6 ekspeditsiooni", pager present',
+    slugsIn(r.body).join() === BY_DATE.slice(0, 4).join() && r.body.includes('Leitud 6 ekspeditsiooni') && r.body.includes('data-pager') &&
+      r.body.includes('aria-label="Lehekülg 2"') && r.body.includes('rel="next"'), slugsIn(r.body).join());
+  const page2 = await c.req('/ekspeditsioonid/?lk=2');
+  await check(t, 'List page 2 (?lk=2): the last 2 by start date, same count',
+    slugsIn(page2.body).join() === BY_DATE.slice(4).join() && page2.body.includes('Leitud 6 ekspeditsiooni') && page2.body.includes('rel="prev"'), slugsIn(page2.body).join());
   await check(t, 'List: numbers as "2 300 m" and "6 900 €" (no-break spaces)', r.body.includes(`<span class="num">2${NBSP}300</span>&nbsp;m`) && r.body.includes(`6${NBSP}900&nbsp;€`));
   await check(t, 'List: images from the DB (seed WebPs, 800 + 1600)', r.body.includes('/images/expeditions/02-exp-vents-800.webp 800w, /images/expeditions/02-exp-vents-1600.webp 1600w'));
   r = await c.req('/ekspeditsioonid/mustad-suitsetajad/');
@@ -59,8 +65,12 @@ test('Unpublished expeditions are hidden everywhere', async (t) => {
   r = await c.req('/');
   await check(t, 'Home: not in the cards or the slider (slide count 3)', !slugsIn(r.body).includes(hidden) && !slidesIn(r.body).includes(hidden) && r.body.includes('Slaid 1 / 3'), `${slugsIn(r.body)} | ${slidesIn(r.body)}`);
   r = await c.req('/ekspeditsioonid/');
-  await check(t, 'List: 5 rows, count says 5, category chip gone', slugsIn(r.body).join() === BY_DATE.filter((s) => s !== hidden).join() &&
+  const visible = BY_DATE.filter((s) => s !== hidden);
+  await check(t, 'List page 1: first 4 of the 5, count says 5, category chip gone', slugsIn(r.body).join() === visible.slice(0, 4).join() &&
     r.body.includes('Leitud 5 ekspeditsiooni') && !r.body.includes('value="hudrotermaalallikad"'), slugsIn(r.body).join());
+  r = await c.req('/ekspeditsioonid/?lk=2');
+  await check(t, 'List page 2: the 5th row only, count says 5, hidden one not there', slugsIn(r.body).join() === visible.slice(4).join() &&
+    r.body.includes('Leitud 5 ekspeditsiooni') && !slugsIn(r.body).includes(hidden), slugsIn(r.body).join());
   r = await c.req('/ekspeditsioonid/frami-vain/');
   await check(t, 'Detail "Vaata ka" of another expedition skips it', r.status === 200 && !slugsIn(r.body).includes(hidden), slugsIn(r.body).join());
   r = await c.req('/kontakt/');
