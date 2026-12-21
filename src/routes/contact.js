@@ -27,6 +27,11 @@ export function contactRouter(db, { data, page, mailer, limit = 10, windowMs = 1
     VALUES (@name, @email, @topic, @expedition_id, @message, 1)
   `);
   const publishedBySlug = db.prepare('SELECT id, name FROM expeditions WHERE slug = ? AND published = 1');
+  // The same e-mail + message again within 10 minutes (e.g. a resend after "mail failed") is stored once.
+  const recentSame = db.prepare(`
+    SELECT id FROM contact_messages
+    WHERE lower(email) = lower(?) AND message = ? AND created_at >= datetime('now', '-10 minutes')
+  `);
 
   const render = (res, status, locals) => res.status(status).render('public/contact', page('contact', { site: data.site(), values: {}, ...locals }));
 
@@ -63,6 +68,10 @@ export function contactRouter(db, { data, page, mailer, limit = 10, windowMs = 1
       return render(res, 422, { values: pickValues(body), errors, errorList, summaryTitle: summaryTitle(errorList.length) });
     }
 
+    if (recentSame.get(msg.email, msg.sonum)) {
+      req.session.contactResult = { status: 'sent', nimi: msg.nimi, email: msg.email };
+      return req.session.save((err) => (err ? next(err) : res.redirect(303, '/kontakt/')));
+    }
     const expedition = msg.teema === 'ekspeditsioon' && msg.ekspeditsioon ? publishedBySlug.get(msg.ekspeditsioon) : undefined;
     const row = { name: msg.nimi, email: msg.email, topic: msg.teema, expedition_id: expedition?.id ?? null, message: msg.sonum };
     const { lastInsertRowid } = insert.run(row);
