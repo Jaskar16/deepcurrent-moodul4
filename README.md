@@ -168,7 +168,9 @@ Log in at `/admin`. The dashboard lists every expedition with **Muuda** (edit) a
 | CSRF on state-changing forms | `src/middleware/csrf.js` (csrf-sync), applied to every POST in `src/app.js`; the image upload form (multipart) is checked in its route right after multer reads the body |
 | Secrets in `.env` | `src/config.js`; `.env` is in `.gitignore` and `.dockerignore`; without `SESSION_SECRET` the server refuses to start (`test/config.test.js`) |
 
-Public forms (contact, registration, donation): rate limit (10 per IP per 15 min), honeypot, CR/LF refused in mail header values, duplicate check (10 min), 413 for a body over 100 kb, admin lists escaped. Each rule has a test that turns red when the rule is removed (mutation proofs in `_shots/m4-3c/mutation-proofs.txt` of the exam repo).
+Public forms (contact, registration, donation): rate limit (10 per IP per 15 min), honeypot, CR/LF refused in mail header values, duplicate check (10 min), 413 for a body over 100 kb, admin lists escaped. Each rule has a test that turns red when the rule is removed (mutation proofs in `_shots/m4-3c/mutation-proofs.txt` and `_shots/m4-3c-fix/mutation-proofs.txt` of the exam repo).
+
+Duplicate guards drop an identical repeat on purpose: sent again within 10 minutes, it gets the normal success text and is not stored or mailed again. Keys per form: contact = e-mail (any case) + message; registration = expedition + e-mail (any case) + name + participants; donation = e-mail (any case) + amount + frequency.
 
 Also: httpOnly + SameSite=Lax session cookie, sessions stored in SQLite (`src/lib/session-store.js`, expired ones pruned every 15 min), new session id on login, 5 failed logins per IP per 15 min, security headers (helmet).
 
