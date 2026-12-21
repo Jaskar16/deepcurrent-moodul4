@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="et" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lehte ei leitud – DeepCurrent</title>
+  <meta name="robots" content="noindex">
+{{> head-assets }}
+</head>
+<body class="page-deep">
+  {{> header }}
+
+  {{!-- The 404 sits at the bottom of the descent: the hadal surface, the deepest zone on the gauge scale. --}}
+  <main id="sisu" tabindex="-1" class="lost">
+    <div class="wrap lost__inner">
+      <div class="lost__text">
+        <p class="lost__depth" aria-hidden="true"><span class="num">11&nbsp;000</span>&nbsp;m</p>
+        <h1 class="page-title">Selle lehe sügavusele me ei ulatu</h1>
+        <p class="page-lead">Otsitud lehte pole olemas või on see liikunud. Võib-olla aitab üks neist linkidest.</p>
+        <ul class="lost__links" role="list">
+          <li><a class="btn btn--primary" href="/">Avaleht</a></li>
+          <li><a class="btn btn--outline" href="/ekspeditsioonid/">Ekspeditsioonid</a></li>
+          <li><a class="btn btn--outline" href="/kontakt/">Kontakt</a></li>
+        </ul>
+      </div>
+      <figure class="mascot mascot--lost">
+        {{!-- M3-C2: light disc behind the navy mascot so it reads on the abyss surface --}}
+        <span class="mascot-disc">
+        <picture>
+          <source type="image/avif" srcset="/images/06-mascot-seahorse-240.avif 240w, /images/06-mascot-seahorse-480.avif 480w" sizes="6rem">
+          <source type="image/webp" srcset="/images/06-mascot-seahorse-240.webp 240w, /images/06-mascot-seahorse-480.webp 480w" sizes="6rem">
+          <img src="/images/06-mascot-seahorse-240.png" width="240" height="481" alt="" decoding="async">
+        </picture>
+        </span>
+        <figcaption>„Isegi merihobu eksib vahel hoovusega ära.”</figcaption>
+      </figure>
+    </div>
+  </main>
+
+  {{> footer }}
+</body>
+</html>

@@ -1,0 +1,6 @@
+{{!-- M4's own picture partial (replaces moodul3/src/partials/picture.hbs): the image comes from the database
+     (expedition_images: seed WebPs 800/1600 or an upload's widths). `name` is the image object {src, srcset, alt}.
+     An expedition without images renders an empty frame. --}}
+<picture>
+  {{#if name}}<img src="{{name.src}}" srcset="{{name.srcset}}" sizes="{{sizes}}" width="1600" height="900" alt="{{#unless decorative}}{{name.alt}}{{/unless}}" {{#if eager}}fetchpriority="high"{{else}}loading="lazy"{{/if}} decoding="async">{{/if}}
+</picture>

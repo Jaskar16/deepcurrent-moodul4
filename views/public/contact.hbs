@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="et" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontakt – DeepCurrent</title>
+  <meta name="description" content="Küsi ekspeditsioonide, osalemise või annetamise kohta. Vastame tööpäevadel kahe päeva jooksul.">
+{{> head-assets }}
+</head>
+<body class="page-light">
+  {{> header light=true }}
+
+  <main id="sisu" tabindex="-1">
+    <div class="wrap page-intro">
+      <nav class="crumbs" aria-label="Rajariba">
+        <ol>
+          <li><a href="/">Avaleht</a></li>
+          <li><a href="/kontakt/" aria-current="page">Kontakt</a></li>
+        </ol>
+      </nav>
+      <h1 class="page-title">Kirjuta meile</h1>
+      <p class="page-lead">Kas sul on küsimus mõne ekspeditsiooni, osalemise või annetamise kohta? Kirjuta ja vastame tööpäevadel kahe päeva jooksul.</p>
+    </div>
+
+    <div class="wrap form-layout">
+      {{!-- M4: copied from moodul3/kontakt/index.html. The form posts to POST /kontakt/ with a CSRF token.
+           M3's forms.js validates first; public/js/m4.js then submits for real (no fake success). --}}
+      <div class="form-block" data-form-block>
+        <form class="form" id="kontaktivorm" action="/kontakt/" method="post" data-form="contact">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          {{> form-summary }}
+          <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
+
+          <div class="form-field">
+            <label for="k-nimi">Nimi <span class="req" aria-hidden="true">*</span></label>
+            <input id="k-nimi" name="nimi" type="text" autocomplete="name" placeholder="Mari Maasikas" required maxlength="100" aria-describedby="k-nimi-viga">
+            <p class="form-field__error" id="k-nimi-viga" hidden></p>
+          </div>
+
+          <div class="form-field">
+            <label for="k-email">E-post <span class="req" aria-hidden="true">*</span></label>
+            <input id="k-email" name="email" type="email" autocomplete="email" placeholder="mari@example.com" required aria-describedby="k-email-abi k-email-viga">
+            <p class="form-field__help" id="k-email-abi">Vastame sellele aadressile.</p>
+            <p class="form-field__error" id="k-email-viga" hidden></p>
+          </div>
+
+          <fieldset class="form-field" id="k-teema">
+            <legend>Teema <span class="req" aria-hidden="true">*</span></legend>
+            <div class="chips">
+              <label class="chip"><input type="radio" name="teema" value="uldine" required> <span>Üldine küsimus</span></label>
+              <label class="chip"><input type="radio" name="teema" value="ekspeditsioon"> <span>Ekspeditsioonil osalemine</span></label>
+              <label class="chip"><input type="radio" name="teema" value="annetamine"> <span>Annetamine</span></label>
+              <label class="chip"><input type="radio" name="teema" value="meedia"> <span>Meedia ja koostöö</span></label>
+            </div>
+            <p class="form-field__error" id="k-teema-viga" hidden></p>
+          </fieldset>
+
+          <div class="form-field" data-show-for-topic="ekspeditsioon" hidden>
+            <label for="k-ekspeditsioon">Ekspeditsioon <span class="opt">(valikuline)</span></label>
+            <select id="k-ekspeditsioon" name="ekspeditsioon">
+              <option value="">Vali ekspeditsioon</option>
+              {{#each site.all}}<option value="{{slug}}">{{nimi}}</option>{{/each}}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="k-sonum">Sõnum <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="k-sonum" name="sonum" rows="6" placeholder="Kirjuta oma küsimus siia" required minlength="10" maxlength="2000" aria-describedby="k-sonum-abi k-sonum-viga"></textarea>
+            <p class="form-field__help" id="k-sonum-abi">Vähemalt 10 märki.</p>
+            <p class="form-field__error" id="k-sonum-viga" hidden></p>
+          </div>
+
+          <div class="form-field form-field--check">
+            <input id="k-nousolek" name="nousolek" type="checkbox" value="jah" required aria-describedby="k-nousolek-viga">
+            <label for="k-nousolek">Nõustun, et DeepCurrent kasutab minu andmeid ainult sellele sõnumile vastamiseks. <span class="req" aria-hidden="true">*</span></label>
+            <p class="form-field__error" id="k-nousolek-viga" hidden></p>
+          </div>
+
+          <div class="form__submit">
+            <button class="btn btn--primary" type="submit" data-busy-text="Saadan…">Saada sõnum</button>
+          </div>
+          <p class="form__note">Kasutame sinu nime ja e-posti ainult sellele sõnumile vastamiseks ega jaga neid kellegagi.</p>
+        </form>
+
+        <div class="form-success" data-form-success tabindex="-1" hidden>
+          <p class="form-success__text" data-success-text></p>
+        </div>
+      </div>
+
+      <aside class="side-panel" aria-labelledby="kontaktandmed-title">
+        <h2 id="kontaktandmed-title" class="side-panel__title">Kontaktandmed</h2>
+        <address class="side-panel__address">
+          <p>Süvamere tee 1, Tallinn</p>
+          <p><a href="mailto:info@deepcurrent.example">info@deepcurrent.example</a></p>
+          <p><a href="tel:+3720000000">+372 000 0000</a></p>
+        </address>
+        <dl class="side-panel__list side-panel__list--stack">
+          <div><dt>Lahtiolekuajad</dt><dd>E–R 10.00–17.00, L–P suletud</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </main>
+
+  {{> footer }}
+</body>
+</html>

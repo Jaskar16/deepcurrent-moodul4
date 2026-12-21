@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="et" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepCurrent – süvamere bioloogia ekspeditsioonid</title>
+  <meta name="description" content="Liitu süvamere bioloogia ekspeditsiooniga hüdrotermaalallikatele, süvikutesse või Arktika jää alla või toeta uuringuid annetusega.">
+{{> head-assets }}
+</head>
+<body>
+  {{> header overlay=true }}
+  {{> gauge }}
+
+  <main id="sisu" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title" data-depth-from="0" data-depth-to="0">
+      <picture class="hero__media">
+        <source media="(max-width: 47.99em)" type="image/avif" srcset="/images/01-hero-station-4x5-480.avif 480w, /images/01-hero-station-4x5-710.avif 710w" sizes="100vw" width="710" height="887">
+        <source media="(max-width: 47.99em)" type="image/webp" srcset="/images/01-hero-station-4x5-480.webp 480w, /images/01-hero-station-4x5-710.webp 710w" sizes="100vw" width="710" height="887">
+        <source type="image/avif" srcset="/images/01-hero-station-16x9-800.avif 800w, /images/01-hero-station-16x9-1200.avif 1200w, /images/01-hero-station-16x9-1577.avif 1577w" sizes="100vw">
+        <img src="/images/01-hero-station-16x9-1200.webp" srcset="/images/01-hero-station-16x9-800.webp 800w, /images/01-hero-station-16x9-1200.webp 1200w, /images/01-hero-station-16x9-1577.webp 1577w" sizes="100vw" width="1577" height="887" alt="{{alt '01-hero-station'}}" data-alt-phone="{{alt '01-hero-station-4x5'}}" fetchpriority="high" decoding="async">
+      </picture>
+      <div class="hero__content wrap">
+        <h1 class="hero__title" id="hero-title">Uuri koos meiega ookeani sügavaimaid paiku</h1>
+        <p class="hero__lead">DeepCurrent korraldab süvamere bioloogia ekspeditsioone, kuhu saad tulla osalejaks. Kui merele minna ei saa, saad uuringuid toetada annetusega.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="/ekspeditsioonid/">Vaata ekspeditsioone</a>
+          <a class="btn btn--outline" href="/registreerimine/#annetus">Toeta uuringuid</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone--sun mission" aria-labelledby="missioon-title" data-depth-from="0" data-depth-to="200">
+      <div class="wrap mission__grid">
+        {{!-- M3-C2: the mascot large beside the mission text, its quote (copy-et.md) as a speech bubble pointing at it --}}
+        <figure class="mascot mascot--hello">
+          <picture class="mascot__img">
+            <source type="image/avif" srcset="/images/06-mascot-seahorse-240.avif 240w, /images/06-mascot-seahorse-480.avif 480w" sizes="(min-width: 75em) 12rem, (min-width: 48em) 9rem, 6.5rem">
+            <source type="image/webp" srcset="/images/06-mascot-seahorse-240.webp 240w, /images/06-mascot-seahorse-480.webp 480w" sizes="(min-width: 75em) 12rem, (min-width: 48em) 9rem, 6.5rem">
+            <img src="/images/06-mascot-seahorse-240.png" width="240" height="481" alt="" loading="lazy" decoding="async">
+          </picture>
+          <figcaption class="bubble">„Tere, mina olen DeepCurrenti merihobu. Päriselt elavad merihobud madalas vees, aga uudishimu viib mind ka kõige sügavamale.”</figcaption>
+        </figure>
+        <div class="mission__text">
+          <p class="mission__tag">Meist</p>
+          <h2 id="missioon-title">Teadus, milles saad ise kaasa lüüa</h2>
+          <p class="measure">Üle poole Maa pinnast katab ookean, mis on sügavam kui kilomeeter, ja suurem osa sellest on veel uurimata. DeepCurrent on mereuuringute keskus, mis korraldab süvamere bioloogia ekspeditsioone koos teadlaste ja uudishimulike inimestega. Meie laevadel ei ole pealtvaatajaid: osalejad aitavad proove võtta, videoid kirjeldada ja leide laboris sorteerida. Iga ekspeditsiooni andmed läbivad teadlaste kontrolli ja jõuavad uurimistöösse. Kui merele tulla ei saa, aitab sinu annetus need reisid teoks teha.</p>
+          <p><a class="text-link" href="/registreerimine/#annetus">Loe, kuidas annetus aitab<span class="text-link__arrow" aria-hidden="true"> →</span></a></p>
+        </div>
+        <dl class="keyfigures">
+          <div><dt>ekspeditsiooni aastast 2015</dt><dd class="num">41</dd></div>
+          <div><dt>sügavaim maanduri laskumine</dt><dd><span class="num">8&nbsp;400</span>&nbsp;m</dd></div>
+          <div><dt>uut liiki meie proovides</dt><dd class="num">27</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="zone zone--twilight latest" aria-labelledby="uusimad-title" data-depth-from="200" data-depth-to="1000">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="uusimad-title">Uusimad ekspeditsioonid</h2>
+          <p class="section-head__lead">2027. aasta hooaja kolm uut ekspeditsiooni: hüdrotermaalallikad, süvik ja polaarmeri.</p>
+        </div>
+        <ul class="exp-grid" role="list">
+          {{#each site.featured}}
+          <li>{{> exp-card }}</li>
+          {{/each}}
+        </ul>
+        <p class="section-foot"><a class="text-link" href="/ekspeditsioonid/">Kõik ekspeditsioonid<span class="text-link__arrow" aria-hidden="true"> →</span></a></p>
+      </div>
+    </section>
+
+    <section class="zone zone--midnight schedule" id="ajakava" aria-labelledby="ajakava-title" data-depth-from="1000" data-depth-to="4000">
+      <div class="wrap schedule__grid">
+        <div class="section-head">
+          <h2 id="ajakava-title">Ajakava ja uudised</h2>
+          <p class="section-head__lead">Loengud, veebiseminarid ja ekspeditsioonide alguskuupäevad.</p>
+        </div>
+        <table class="schedule__table">
+          <caption class="visually-hidden">Ajakava ja uudised 2027</caption>
+          <thead>
+            <tr><th scope="col">Kuupäev</th><th scope="col">Kell</th><th scope="col">Sündmus</th><th scope="col">Koht</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="schedule__date"><time datetime="2027-01-14">14.01.2027</time></td><td class="schedule__time"><time datetime="2027-01-14T18:00">18.00</time></td><td class="schedule__event">Avalik loeng: elu ilma päikesevalguseta</td><td class="schedule__place">DeepCurrenti keskus, Tallinn</td></tr>
+            <tr><td class="schedule__date"><time datetime="2027-01-28">28.01.2027</time></td><td class="schedule__time"><time datetime="2027-01-28T19:00">19.00</time></td><td class="schedule__event">Veebiseminar: kuidas ekspeditsioonil osaleda</td><td class="schedule__place">Veebis</td></tr>
+            <tr><td class="schedule__date"><time datetime="2027-02-11">11.02.2027</time></td><td class="schedule__time"><time datetime="2027-02-11T10:00">10.00</time></td><td class="schedule__event">Avasime registreerimise 2027. aasta hooajale</td><td class="schedule__place">Veebis</td></tr>
+            <tr><td class="schedule__date"><time datetime="2027-03-04">04.03.2027</time></td><td class="schedule__time"><time datetime="2027-03-04T17:30">17.30</time></td><td class="schedule__event">Avatud labor: vaata süvamere proove mikroskoobi all</td><td class="schedule__place">DeepCurrenti keskus, Tallinn</td></tr>
+            <tr><td class="schedule__date"><time datetime="2027-04-12">12.04.2027</time></td><td class="schedule__time schedule__time--none">–</td><td class="schedule__event">Ekspeditsioon „Hawaii sügavrifid” algab</td><td class="schedule__place">Au'au kanal, Hawaii</td></tr>
+            <tr><td class="schedule__date"><time datetime="2027-05-18">18.05.2027</time></td><td class="schedule__time schedule__time--none">–</td><td class="schedule__event">Ekspeditsioon „Porcupine'i süvatasandik” algab</td><td class="schedule__place">Põhja-Atlant</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="zone zone--abyss popular" aria-labelledby="populaarsed-title" data-depth-from="4000" data-depth-to="6000">
+      <div class="wrap">
+        <div class="popular__head">
+          <h2 id="populaarsed-title">Populaarsed ekspeditsioonid</h2>
+          <div class="slider-controls" hidden>
+            <button class="slider-btn" type="button" data-slider-prev aria-label="Eelmine slaid"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+            <button class="slider-btn" type="button" data-slider-next aria-label="Järgmine slaid"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="slider" data-slider>
+        <ul class="slider__track" role="list" data-slider-track>
+          {{#each site.popular}}
+          <li class="slide" id="slaid-{{inc @index}}" aria-label="Slaid {{inc @index}} / {{@root.site.popularCount}}">
+            <div class="slide__media">
+              {{> picture name=image sizes="(min-width: 75em) 56vw, (min-width: 48em) 70vw, 86vw" }}
+            </div>
+            <div class="slide__body">
+              <p class="slide__depth"><span class="num">{{depthText}}</span>&nbsp;m <span class="slide__zone">{{zoneName}}</span></p>
+              <h3 class="slide__title">{{nimi}}</h3>
+              <p class="slide__text">{{slideText}}</p>
+              <a class="btn btn--primary slide__cta" href="/ekspeditsioonid/{{slug}}/" aria-label="Vaata ekspeditsiooni: {{nimi}}">Vaata ekspeditsiooni</a>
+            </div>
+          </li>
+          {{/each}}
+        </ul>
+      </div>
+      <div class="wrap">
+        <div class="slider-dots" hidden>
+          {{#each site.popular}}
+          <button class="slider-dot" type="button" data-slider-dot="{{@index}}" aria-label="Slaid {{inc @index}} / {{@root.site.popularCount}}"></button>
+          {{/each}}
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone--hadal donate" aria-labelledby="anneta-title" data-depth-from="6000" data-depth-to="11000">
+      <div class="wrap donate__inner">
+        <h2 id="anneta-title">Iga proov loeb</h2>
+        <p class="donate__text">25 eurost piisab, et üks süvamere isend saaks pildistatud ja kirjeldatud.</p>
+        <a class="btn btn--coral" href="/registreerimine/#annetus">Anneta</a>
+        {{!-- M3-C2: the mascot on a light disc (a lamp in the dark) fills the right side; decorative, smaller than in "Meist" --}}
+        <div class="donate__mascot" aria-hidden="true">
+          <span class="mascot-disc">
+            <picture>
+              <source type="image/avif" srcset="/images/06-mascot-seahorse-240.avif 240w, /images/06-mascot-seahorse-480.avif 480w" sizes="(min-width: 64em) 6.5rem, 3.25rem">
+              <source type="image/webp" srcset="/images/06-mascot-seahorse-240.webp 240w, /images/06-mascot-seahorse-480.webp 480w" sizes="(min-width: 64em) 6.5rem, 3.25rem">
+              <img src="/images/06-mascot-seahorse-240.png" width="240" height="481" alt="" loading="lazy" decoding="async">
+            </picture>
+          </span>
+        </div>
+        <p class="donate__floor">Ookeani sügavaim koht on peaaegu 11&nbsp;000 meetri sügavusel.</p>
+      </div>
+    </section>
+  </main>
+
+  {{> footer }}
+</body>
+</html>

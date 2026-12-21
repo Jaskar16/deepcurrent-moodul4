@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="et" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ekspeditsioonid 2027 – DeepCurrent</title>
+  <meta name="description" content="Kuus süvamere bioloogia ekspeditsiooni 2027. aastal: vali asukoha, sügavuse ja kestuse järgi ning registreeru osalejaks.">
+{{> head-assets }}
+</head>
+<body class="page-light">
+  {{> header light=true }}
+
+  <main id="sisu" tabindex="-1">
+    <div class="wrap page-intro">
+      <nav class="crumbs" aria-label="Rajariba">
+        <ol>
+          <li><a href="/">Avaleht</a></li>
+          <li><a href="/ekspeditsioonid/" aria-current="page">Ekspeditsioonid</a></li>
+        </ol>
+      </nav>
+      <h1 class="page-title">Ekspeditsioonid 2027</h1>
+      <p class="page-lead">Kuus ekspeditsiooni, 130 meetrist peaaegu kümne kilomeetrini. Igal ekspeditsioonil töötad koos teadlastega: aitad proove võtta, videoid kirjeldada ja leide laboris sorteerida.</p>
+    </div>
+
+    <div class="wrap catalogue">
+      {{!-- Without JS the form stays hidden (.no-js) and the full list shows. --}}
+      <form class="filters" id="filtrid" action="/ekspeditsioonid/" method="get" data-filters>
+        <fieldset class="chips">
+          <legend class="visually-hidden">Kategooria</legend>
+          <label class="chip"><input type="radio" name="kategooria" value="" checked> <span>Kõik</span></label>
+          {{#each site.categories}}
+          <label class="chip"><input type="radio" name="kategooria" value="{{key}}"> <span>{{name}}</span></label>
+          {{/each}}
+        </fieldset>
+
+        <button class="filters__toggle btn btn--ghost" type="button" aria-expanded="false" aria-controls="filtripaneel" data-filters-toggle hidden>Filtrid</button>
+
+        <div class="filters__panel" id="filtripaneel" data-filters-panel>
+          <fieldset class="filters__fields">
+            <legend class="filters__legend">Filtreeri</legend>
+            <div class="field">
+              <label for="f-asukoht">Asukoht</label>
+              <select id="f-asukoht" name="asukoht">
+                <option value="">Kõik</option>
+                {{#each site.oceans}}<option value="{{key}}">{{name}} ({{count}})</option>{{/each}}
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-sugavus">Sügavus</label>
+              <select id="f-sugavus" name="sugavus">
+                <option value="">Kõik</option>
+                {{#each site.depthBands}}<option value="{{key}}">{{label}} ({{count}})</option>{{/each}}
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-kestus">Kestus</label>
+              <select id="f-kestus" name="kestus">
+                <option value="">Kõik</option>
+                {{#each site.dayBands}}<option value="{{key}}">{{label}} ({{count}})</option>{{/each}}
+              </select>
+            </div>
+          </fieldset>
+          <div class="filters__actions">
+            <button class="btn btn--primary filters__apply" type="submit" data-filters-apply>Näita tulemusi</button>
+            <button class="filters__reset" type="reset" data-filters-reset>Tühjenda filtrid</button>
+          </div>
+        </div>
+
+        <div class="results-bar">
+          <p class="results-count" role="status" aria-live="polite" data-results-count>Leitud {{site.total}} ekspeditsiooni</p>
+          <div class="field field--inline">
+            <label for="f-jarjesta">Järjesta</label>
+            <select id="f-jarjesta" name="jarjesta">
+              <option value="kuupaev">Varaseim kuupäev</option>
+              <option value="hind-odavam">Hind: odavam enne</option>
+              <option value="hind-kallim">Hind: kallim enne</option>
+              <option value="sugavus">Sügavus: sügavam enne</option>
+              <option value="kestus">Kestus: lühem enne</option>
+            </select>
+          </div>
+        </div>
+      </form>
+
+      <ul class="exp-list" role="list" data-results>
+        {{#each site.all}}
+        {{> exp-row }}
+        {{/each}}
+      </ul>
+
+      <div class="empty" data-empty hidden>
+        <h2 class="empty__title">Nende valikutega ekspeditsiooni ei leidnud</h2>
+        <p>Proovi mõnda filtrit muuta või vaata kõiki ekspeditsioone.</p>
+        <button class="btn btn--ghost" type="button" data-filters-clear>Tühjenda filtrid</button>
+      </div>
+    </div>
+  </main>
+
+  {{> footer }}
+</body>
+</html>

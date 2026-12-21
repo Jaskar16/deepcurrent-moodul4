@@ -11,6 +11,16 @@ import { adminRouter } from './routes/admin.js';
 import { UPLOAD_PATH } from './routes/admin-images.js';
 import { createImageService } from './lib/images.js';
 import { SqliteSessionStore } from './lib/session-store.js';
+import { publicRouter, renderNotFound } from './routes/public.js';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+
+// Module 3's one inline script (head-assets.hbs: swaps no-js -> js before the CSS applies). The CSP allows
+// exactly this script by its hash, so no 'unsafe-inline' is needed.
+const headAssets = fs.readFileSync(path.join(ROOT, 'views/partials/head-assets.hbs'), 'utf8');
+const INLINE_SCRIPT_HASHES = [...headAssets.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+  (m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`
+);
 
 export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir }) {
   const app = express();
@@ -28,7 +38,10 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir })
     helmet({
       strictTransportSecurity: config.isProduction,
       contentSecurityPolicy: {
-        directives: { upgradeInsecureRequests: config.isProduction ? [] : null },
+        directives: {
+          upgradeInsecureRequests: config.isProduction ? [] : null,
+          scriptSrc: ["'self'", ...INLINE_SCRIPT_HASHES],
+        },
       },
     })
   );
@@ -62,12 +75,13 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir })
     res.json({ ok: ping.get().ok === 1 });
   });
 
-  app.get('/', (req, res) => {
-    res.render('home', { title: 'DeepCurrent' });
-  });
+  app.use(publicRouter(db));
 
   app.use((req, res) => {
-    res.status(404).render('error', { title: 'Lehte ei leitud', message: 'Seda lehte ei ole.' });
+    if (req.path.startsWith('/admin')) {
+      return res.status(404).render('error', { title: 'Lehte ei leitud', message: 'Seda lehte ei ole.' });
+    }
+    renderNotFound(req, res); // module 3's 404 page
   });
 
   // Express 5 passes rejected promises from async handlers here too.
