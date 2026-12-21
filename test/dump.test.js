@@ -22,4 +22,8 @@ test('docs/dump.sql loads and is up to date', async (t) => {
   const migrations = fs.readdirSync(path.join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).sort();
   const done = db.prepare('SELECT name FROM schema_migrations ORDER BY name').all().map((r) => r.name);
   await check(t, 'Dump includes every migration (rerun npm run dump after adding one)', done.join() === migrations.join(), `${done.length} of ${migrations.length}`);
+  // Content fix carried over from module 3: "meripurgid" (sea cucumbers), never the old typo.
+  const text = db.prepare("SELECT description AS t FROM expeditions UNION ALL SELECT alt FROM expedition_images").all().map((r) => r.t).join('\n');
+  await check(t, 'Dump says "meripurgid" and not "meripurad"', /meripurgid/.test(text) && !/meripurad/.test(text),
+    `meripurgid ${(text.match(/meripurgid/g) || []).length}, meripurad ${(text.match(/meripurad/g) || []).length}`);
 });
