@@ -45,6 +45,10 @@ const text = (label, min, max) =>
     .min(min, `${capital(label)} peab olema vähemalt ${min} tähemärki.`)
     .max(max, `${capital(label)} võib olla kuni ${max} tähemärki.`);
 
+// The expedition name goes into the registration mail's subject: one line only. CR, LF and the
+// Unicode line/paragraph separators (U+2028, U+2029, U+0085) are refused, same message as the visitor name.
+const SINGLE_LINE = /^[^\r\n\u2028\u2029\u0085]*$/;
+
 // Form fields arrive as strings; "" means "not filled in".
 const int = (label, min, max) =>
   z
@@ -86,7 +90,7 @@ function capital(s) {
 const DAY = 24 * 60 * 60 * 1000;
 
 const expeditionFields = z.object({
-  name: text('nimi', 3, 120),
+  name: text('nimi', 3, 120).regex(SINGLE_LINE, 'Nimi peab olema ühel real.'),
   category: z.enum(CATEGORIES, { error: 'Vali kategooria.' }),
   short_description: text('lühikirjeldus', 20, 300),
   description: text('kirjeldus', 50, 5000),
