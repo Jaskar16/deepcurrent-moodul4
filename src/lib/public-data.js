@@ -191,19 +191,31 @@ export function createPublicData(db) {
   }
 
   // ----- /ekspeditsioonid/: server-side filter, search, sort and pagination -----
-  // One fixed WHERE clause: every filter is a parameter that is NULL when unused, so no SQL text is
-  // ever built from the query string. ORDER BY comes only from the SORTS whitelist below.
+  // One fixed statement for the count and one for the page: every filter is a parameter that is NULL when
+  // unused, and the sort is a parameter that picks one of the CASE columns (only SORTS keys reach it),
+  // so no SQL text is ever built, not even from our own constants (test/sql-params.test.js checks this).
   db.function('dc_fold', { deterministic: true }, (t) => (t == null ? null : foldText(String(t))));
-  const WHERE = `
+  const listCount = db.prepare(`SELECT COUNT(*) AS n FROM expeditions
     WHERE published = 1
       AND (@cat IS NULL OR category = @cat)
       AND (@ocean IS NULL OR region = @ocean)
       AND (@dmin IS NULL OR depth_m BETWEEN @dmin AND @dmax)
       AND (@daysmin IS NULL OR duration_days BETWEEN @daysmin AND @daysmax)
-      AND (@q IS NULL OR instr(dc_fold(name || ' ' || short_description || ' ' || location || ' ' || region || ' ' || category), @q) > 0)`;
-  const listCount = db.prepare(`SELECT COUNT(*) AS n FROM expeditions ${WHERE}`);
-  const listPage = Object.fromEntries(Object.entries(SORTS).map(([key, order]) =>
-    [key, db.prepare(`SELECT * FROM expeditions ${WHERE} ORDER BY ${order} LIMIT @limit OFFSET @offset`)]));
+      AND (@q IS NULL OR instr(dc_fold(name || ' ' || short_description || ' ' || location || ' ' || region || ' ' || category), @q) > 0)`);
+  const listPage = db.prepare(`SELECT * FROM expeditions
+    WHERE published = 1
+      AND (@cat IS NULL OR category = @cat)
+      AND (@ocean IS NULL OR region = @ocean)
+      AND (@dmin IS NULL OR depth_m BETWEEN @dmin AND @dmax)
+      AND (@daysmin IS NULL OR duration_days BETWEEN @daysmin AND @daysmax)
+      AND (@q IS NULL OR instr(dc_fold(name || ' ' || short_description || ' ' || location || ' ' || region || ' ' || category), @q) > 0)
+    ORDER BY
+      CASE WHEN @sort = 'hind-odavam' THEN price_eur END ASC,
+      CASE WHEN @sort = 'hind-kallim' THEN price_eur END DESC,
+      CASE WHEN @sort = 'sugavus' THEN depth_m END DESC,
+      CASE WHEN @sort = 'kestus' THEN duration_days END ASC,
+      start_date, id
+    LIMIT @limit OFFSET @offset`);
 
   // query = req.query (strings, or arrays when a key repeats). Returns the rows of one page + paging.
   function list(query = {}, { pageSize = LIST_PAGE_SIZE } = {}) {
@@ -227,7 +239,7 @@ export function createPublicData(db) {
     const asked = /^\d+$/.test(state.lk) ? Number(state.lk) : 1;
     const page = Math.min(Math.max(asked, 1), pages);
     const byId = new Map(all.map((e) => [e.id, e]));
-    const rows = listPage[state.jarjesta].all({ ...params, limit: pageSize, offset: (page - 1) * pageSize });
+    const rows = listPage.all({ ...params, sort: state.jarjesta, limit: pageSize, offset: (page - 1) * pageSize });
     const items = rows.map((r) => byId.get(r.id));
 
     const href = (over = {}) => listHref({ ...state, ...over });
@@ -254,7 +266,8 @@ export function createPublicData(db) {
 // ----- list state (query string -> known values only) -----
 export const LIST_PAGE_SIZE = 6;
 export const DEFAULT_SORT = 'kuupaev';
-// The only ORDER BY texts that ever reach SQL. Ties: start date, then id (as M3's stable JS sort).
+// The sort whitelist: the only values that reach the @sort parameter (the CASE columns in listPage).
+// Ties: start date, then id (as M3's stable JS sort).
 export const SORTS = {
   kuupaev: 'start_date, id',
   'hind-odavam': 'price_eur, start_date, id',
