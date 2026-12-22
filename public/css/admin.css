@@ -1,4 +1,8 @@
 /* Small additions to Pico for the admin forms. */
+/* Always light (Jaskar 2026-12-21): <html data-theme="light"> stops Pico following the OS dark setting; "only" stops
+   Safari's Adaptive Dark Mode (WebKit blog 18541). Same value as the color-scheme meta in admin.hbs. */
+:root,
+:root[data-theme] { color-scheme: light only; } /* [data-theme]: beats Pico's own :root:not([data-theme=dark]) { color-scheme: light } */
 .field-error { display: block; margin-top: -0.5rem; margin-bottom: 1rem; color: var(--pico-del-color); font-weight: 600; }
 .form-alert { padding: 0.75rem 1rem; border-left: 4px solid var(--pico-del-color); background: var(--pico-card-background-color); margin-bottom: 1.5rem; }
 .form-ok { padding: 0.75rem 1rem; border-left: 4px solid var(--pico-ins-color); background: var(--pico-card-background-color); }
@@ -10,7 +14,7 @@ button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
 .image-row form { margin: 0; display: inline; }
 .image-row button { padding: 0.25rem 0.6rem; margin: 0 0 0.25rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Header logo: L5 medium horizontal lockup (brand/logo/), light or dark file by the colour scheme Pico follows. */
+/* Header logo: L5 medium horizontal lockup (brand/logo/), the on-light file (the admin is always light). */
 .admin-logo { display: inline-flex; padding: 0; }
 .admin-logo img { height: 2.25rem; width: auto; display: block; }
 .message-text { white-space: pre-line; min-width: 18rem; }
