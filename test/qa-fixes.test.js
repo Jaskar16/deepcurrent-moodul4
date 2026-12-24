@@ -16,7 +16,7 @@ const scheduleRows = (html) => {
 const FIXED = [
   '14.01.2027 | Avalik loeng: elu ilma päikesevalguseta | DeepCurrenti keskus, Tallinn',
   '28.01.2027 | Veebiseminar: kuidas ekspeditsioonil osaleda | Veebis',
-  '11.02.2027 | Avasime registreerimise 2027. aasta hooajale | Veebis',
+  '11.02.2027 | Registreerimine 2027. aasta hooajale avaneb | Veebis',
   '04.03.2027 | Avatud labor: vaata süvamere proove mikroskoobi all | DeepCurrenti keskus, Tallinn',
 ];
 
@@ -32,26 +32,26 @@ test('Home "Ajakava": expedition rows come from the published expeditions (BUG-0
   let rows = scheduleRows((await c.req('/')).body);
   await check(t, 'Seed: 4 fixed rows + the next 2 expeditions, M3 place names, in date order', rows.join('\n') === [
     ...FIXED,
-    '12.04.2099 | Ekspeditsioon „Hawaii sügavrifid” algab | Au&#x27;au kanal, Hawaii',
-    '18.05.2099 | Ekspeditsioon „Porcupine&#x27;i süvatasandik” algab | Põhja-Atlant',
+    '12.04.2099 | Ekspeditsioon „Hawaii sügavrifid“ algab | Au&#x27;au kanal, Hawaii',
+    '18.05.2099 | Ekspeditsioon „Porcupine&#x27;i süvatasandik“ algab | Põhja-Atlant',
   ].join('\n'), rows.join('\n'));
 
   db.prepare("UPDATE expeditions SET name = 'Hawaii sügavrifid ja vulkaanid' WHERE slug = 'hawaii-sugavrifid'").run();
   rows = scheduleRows((await c.req('/')).body);
-  await check(t, 'Rename: the row shows the new name', rows[4] === '12.04.2099 | Ekspeditsioon „Hawaii sügavrifid ja vulkaanid” algab | Au&#x27;au kanal, Hawaii', rows[4]);
+  await check(t, 'Rename: the row shows the new name', rows[4] === '12.04.2099 | Ekspeditsioon „Hawaii sügavrifid ja vulkaanid“ algab | Au&#x27;au kanal, Hawaii', rows[4]);
 
   db.prepare("UPDATE expeditions SET published = 0 WHERE slug = 'porcupine-suvatasandik'").run();
   const html = (await c.req('/')).body;
   rows = scheduleRows(html);
   await check(t, 'Unpublish: the row is gone, the next published one (ocean as place) takes its place, still 6 rows',
-    rows.length === 6 && rows[5] === '08.06.2099 | Ekspeditsioon „Mustad suitsetajad Kesk-Atlandi seljakul” algab | Atlandi ookean', rows.join('\n'));
+    rows.length === 6 && rows[5] === '08.06.2099 | Ekspeditsioon „Mustad suitsetajad Kesk-Atlandi seljakul“ algab | Atlandi ookean', rows.join('\n'));
   await check(t, 'Unpublish: the name is nowhere on Home', !html.includes('Porcupine&#x27;i süvatasandik') && !html.includes("Porcupine'i süvatasandik"));
 
   setDate.run('2099-02-01', '2099-02-10', 'great-meteor');
   rows = scheduleRows((await c.req('/')).body);
   await check(t, 'Re-date: an earlier expedition replaces a later one and keeps date order', rows.slice(4).join('\n') === [
-    '01.02.2099 | Ekspeditsioon „Great Meteori veealune mägi” algab | Atlandi ookean',
-    '12.04.2099 | Ekspeditsioon „Hawaii sügavrifid ja vulkaanid” algab | Au&#x27;au kanal, Hawaii',
+    '01.02.2099 | Ekspeditsioon „Great Meteori veealune mägi“ algab | Atlandi ookean',
+    '12.04.2099 | Ekspeditsioon „Hawaii sügavrifid ja vulkaanid“ algab | Au&#x27;au kanal, Hawaii',
   ].join('\n'), rows.join('\n'));
 });
 
