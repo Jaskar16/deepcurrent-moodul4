@@ -95,7 +95,7 @@ test('Contact: no CSRF token -> 403 with copy-et.md text, nothing stored', async
   const { base, db, outboxDir } = await startTestApp(t);
   const { c } = await contactPage(base);
   let r = await c.req('/kontakt/', { method: 'POST', form: VALID });
-  await check(t, 'POST without _csrf -> 403 "Lehe seanss aegus..."', r.status === 403 && r.body.includes('Lehe seanss aegus. Laadi leht uuesti ja saada sõnum veel kord.'), `${r.status}`);
+  await check(t, 'POST without _csrf -> 403 "Vorm aegus"', r.status === 403 && r.body.includes('<h1>Vorm aegus</h1>') && r.body.includes('Lehe seanss aegus ja vormi ei saadetud. Mine tagasi, laadi leht uuesti ja proovi veel kord.'), `${r.status}`);
   r = await client(base).req('/kontakt/', { method: 'POST', form: { ...VALID, _csrf: 'vale' } });
   await check(t, 'POST with a wrong token and no session -> 403', r.status === 403, `${r.status}`);
   await check(t, 'No row, no outbox file', rows(db).length === 0 && outbox(outboxDir).length === 0);

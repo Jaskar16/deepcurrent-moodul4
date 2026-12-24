@@ -114,7 +114,7 @@ test('C2.6 public forms: contact, registration, donation refuse a missing/foreig
     for (const tok of [undefined, foreign, 'junk']) {
       const r = await c.post(url, tok === undefined ? fields : { _csrf: tok, ...fields });
       assert.equal(r.status, 403, `${url} token=${tok?.slice(0, 5)} → ${r.status}`);
-      assert.match(r.text, /Keelatud|Lehe seanss aegus|turvakood/);
+      assert.match(r.text, /Vorm aegus[\s\S]*Lehe seanss aegus ja vormi ei saadetud\./);
     }
   }
   assert.equal(snapshot(), before);

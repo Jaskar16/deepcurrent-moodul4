@@ -83,7 +83,7 @@ test('Client errors keep their 4xx status, no stack (BUG-02, BUG-04)', async (t)
     const token = tokenOf((await c.req('/kontakt/')).body);
     const many = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`p${i}`, '1']));
     const r = await c.req('/kontakt/', { method: 'POST', form: { _csrf: token, ...many } });
-    await check(t, 'POST /kontakt/ with 5 000 fields -> 413 page, no stack', r.status === 413 && r.body.includes('Vormi andmed on liiga suured.') && !STACK.test(r.body), `${r.status}`);
+    await check(t, 'POST /kontakt/ with 5 000 fields -> 413 page, no stack', r.status === 413 && r.body.includes('Vormis on liiga palju teksti.') && !STACK.test(r.body), `${r.status}`);
   } finally {
     console.error = orig;
   }

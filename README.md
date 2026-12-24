@@ -143,7 +143,7 @@ Why committed copies and not only a copy step: moodul4 then runs on its own (a z
 
 ## Contact form and mail
 `POST /kontakt/` (`src/routes/contact.js`), in this order:
-1. **CSRF** (app.js): no or wrong token → 403 "Lehe seanss aegus. Laadi leht uuesti ja saada sõnum veel kord."
+1. **CSRF** (app.js): no or wrong token → 403 "Lehe seanss aegus ja vormi ei saadetud. Mine tagasi, laadi leht uuesti ja proovi veel kord."
 2. **Rate limit**: 10 submissions per IP in 15 minutes (valid or not) → 429 with the typed values kept.
 3. **Honeypot**: a hidden `veebileht` field; if it is filled (a bot), the user is redirected like a success but nothing is stored or sent.
 4. **Validation** (`validateContact` in `src/validation.js`, zod, copy-et.md messages = the same as M3's `forms.js`): name 1–100 and on one line, e-mail format and max 254, topic one of four, message 10–2 000 characters, consent ticked. CR/LF in the name or e-mail (they go into the mail headers) is refused. Errors → 422, the same page with the error summary, a message under each field and what was typed.
@@ -151,7 +151,7 @@ Why committed copies and not only a copy step: moodul4 then runs on its own (a z
 6. **Redirect** (303) back to `/kontakt/`, which shows the result once: copy-et.md's success text, or, if the mail failed, copy-et.md's failure text with the typed values (the message is already stored and listed in the admin; the error goes to the server log, never to the page).
 7. **Duplicates**: the same e-mail + message again within 10 minutes (e.g. a resend after the failure text) is not stored or mailed again; the normal success text shows.
 
-A form body over 100 kb (any public form) gets a 413 page "Vormi andmed on liiga suured…", not the generic error.
+A form body over 100 kb (any public form) gets a 413 page "Vormis on liiga palju teksti…", not the generic error.
 
 ## Registration and donation
 Both forms are on `/registreerimine/` and follow the contact form's order: CSRF (403) → rate limit (10 POSTs per IP per 15 min for the two forms together, 429) → honeypot (`veebileht`, fake success) → validation (zod, copy-et.md 5.1/5.2 messages, 422 with the typed values) → store → mail → 303 back to `/registreerimine/#ekspeditsioon` or `#annetus`, which shows the result once. The form actions end in `#ekspeditsioon` / `#annetus`, so after a server error page the browser lands on the right form.
