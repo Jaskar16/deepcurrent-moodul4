@@ -89,7 +89,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const images = db.prepare('SELECT COUNT(*) AS n FROM expedition_images').get().n;
   console.log(`Seeded ${count} expeditions, ${images} images and admin ${config.adminEmail()}.`);
   const assets = copySeedImages(seedStems());
-  console.log(`Copied ${assets.copied} seed WebP files from ${assets.src} to public/images/expeditions/.`);
+  console.log(`Copied ${assets.copied} seed WebP files from ${assets.src} to public/images/expeditions/.${assets.present ? ` Already there: ${assets.present}.` : ''}`);
   if (assets.missing.length) console.warn(`Missing image files (${assets.missing.length}): ${assets.missing.join(', ')}`);
   db.close();
 }
