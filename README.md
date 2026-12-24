@@ -167,7 +167,7 @@ Both forms are on `/registreerimine/` and follow the contact form's order: CSRF 
 - **No payment is made anywhere**: the donation is only recorded (copy-et.md's texts say so). A thank-you mail goes to the donor.
 - The same e-mail + amount + frequency again within 10 minutes is recorded once.
 
-**Mail failure** (both): the row stays, the user sees the success text plus "Kinnituskirja saatmine ebaõnnestus, see võib hilineda. Andmed on salvestatud, uuesti saata pole vaja.", the server log names the row id.
+**Mail failure** (both): the row stays, the user sees the success text (without the sentence that promises a confirmation) plus "Kinnituskirja saatmine ebaõnnestus. Sinu andmed on salvestatud ja vormi pole vaja uuesti saata.", the server log names the row id.
 
 **Admin**: `/admin/registrations` and `/admin/donations` (linked on the dashboard), read-only, newest first, 20 per page (`?lk=2`), everything escaped.
 

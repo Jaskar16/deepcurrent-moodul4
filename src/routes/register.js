@@ -16,9 +16,9 @@ const HONEYPOT = 'veebileht';
 const summaryTitle = (n) => (n === 1 ? 'Vormis on 1 viga. Paranda see ja proovi uuesti.' : `Vormis on ${n} viga. Paranda need ja proovi uuesti.`);
 const str = (v) => (typeof v === 'string' ? v : '');
 const errorList = (errors, ids) => Object.entries(errors).map(([field, message]) => ({ id: ids[field] ?? 'sisu', message }));
-// New wording (not in copy-et.md): rate limit, and the note shown when the confirmation mail failed.
+// Approved outside copy-et.md: rate limit, and the note shown when the confirmation mail failed.
 const TOO_MANY = 'Liiga palju katseid lühikese aja jooksul. Proovi 15 minuti pärast uuesti.';
-export const MAIL_LATE = 'Kinnituskirja saatmine ebaõnnestus, see võib hilineda. Andmed on salvestatud, uuesti saata pole vaja.';
+export const MAIL_FAILED = 'Kinnituskirja saatmine ebaõnnestus. Sinu andmed on salvestatud ja vormi pole vaja uuesti saata.';
 
 // ---------- registration ----------
 const REG_IDS = {
@@ -28,9 +28,10 @@ const REG_IDS = {
 // copy-et.md 5.1 texts
 const FULL = 'Sellele ekspeditsioonile enam vabu kohti pole. Vali mõni teine või kirjuta meile ootenimekirja jaoks.';
 const onlyFree = (n) => `Sellel ekspeditsioonil on vabu kohti ainult ${n}.`;
-const regSuccess = ({ nimi, n, expedition, date, email }) =>
-  `Aitäh, ${nimi}. Registreerimine on vastu võetud: ${n === 1 ? '1 koht' : `${n} kohta`} ekspeditsioonil „${expedition}”, ${date}. ` +
-  `Kinnituse saadame aadressile ${email}. Kuna see on õppetöö leht, päris kinnitust ega arvet ei tule.`;
+// mailed: false when the confirmation could not be sent, so the text doesn't promise it.
+const regSuccess = ({ nimi, n, expedition, date, email, mailed = true }) =>
+  `Aitäh, ${nimi}. Registreerimine on vastu võetud: ${n === 1 ? '1 koht' : `${n} kohta`} ekspeditsioonil „${expedition}“, ${date}. ` +
+  `${mailed ? `Kinnituse saadame aadressile ${email}. ` : ''}Kuna see on õppetöö leht, päris kinnitust ega arvet ei tule.`;
 const pickReg = (body = {}) => Object.fromEntries(Object.keys(REG_IDS).map((k) => [k, str(body[k])]));
 
 // ---------- donation ----------
@@ -134,8 +135,8 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
     }
     const { exp, id } = booked;
     const date = dateRange(exp.start_date, exp.end_date);
-    const success = regSuccess({ nimi: reg.nimi, n: reg.osalejad, expedition: exp.name, date, email: reg.email });
-    if (booked.duplicate) return done(req, res, next, 'regResult', { success }, 'ekspeditsioon'); // already booked and mailed
+    const success = (mailed) => regSuccess({ nimi: reg.nimi, n: reg.osalejad, expedition: exp.name, date, email: reg.email, mailed });
+    if (booked.duplicate) return done(req, res, next, 'regResult', { success: success(true) }, 'ekspeditsioon'); // already booked and mailed
 
     let mailNote = null;
     try {
@@ -154,8 +155,8 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
       await mailer.send({
         to: { name: reg.nimi, address: reg.email },
         subject: `Registreerimine: ${exp.name}`,
-        text: [`Tere, ${reg.nimi}!`, '', `Registreerimine on vastu võetud (nr ${id}).`, '', ...lines, '',
-          'See on õppetöö jaoks tehtud leht: päris kinnitust ega arvet ei tule.'].join('\n'),
+        text: [`Tere, ${reg.nimi}`, '', `Registreerimine on vastu võetud (nr ${id}).`, '', ...lines, '',
+          'See on õppetöö jaoks tehtud leht: sind ei ole päriselt ekspeditsioonile registreeritud ja arvet ei tule.'].join('\n'),
       });
       await mailer.send({
         replyTo: { name: reg.nimi, address: reg.email },
@@ -164,9 +165,9 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
       });
     } catch (err) {
       console.error(`Registration mail ${id} not sent: ${err.message}`);
-      mailNote = MAIL_LATE;
+      mailNote = MAIL_FAILED;
     }
-    done(req, res, next, 'regResult', { success, mailNote }, 'ekspeditsioon');
+    done(req, res, next, 'regResult', { success: success(!mailNote), mailNote }, 'ekspeditsioon');
   });
 
   router.post('/registreerimine/annetus', limiter, csrfLocals, async (req, res, next) => {
@@ -188,16 +189,16 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
         to: don.nimi ? { name: don.nimi, address: don.email } : don.email,
         subject: 'Aitäh annetuse eest – DeepCurrent',
         text: [
-          don.nimi ? `Tere, ${don.nimi}!` : 'Tere!',
+          don.nimi ? `Tere, ${don.nimi}` : 'Tere',
           '',
-          `Aitäh! Sinu ${don.frequency === 'monthly' ? 'igakuine ' : ''}${euros(don.cents)} € annetus on kirja pandud (nr ${id}).`,
+          `Aitäh. Sinu ${don.frequency === 'monthly' ? 'igakuine ' : ''}${euros(don.cents)} € annetus on kirja pandud (nr ${id}).`,
           '',
-          'See on õppetöö jaoks tehtud leht: raha ei liikunud ja makset ei tehtud.',
+          'See on õppetöö jaoks tehtud leht: raha ei liigu ja makseid ei tehta.',
         ].join('\n'),
       });
     } catch (err) {
       console.error(`Donation mail ${id} not sent: ${err.message}`);
-      mailNote = MAIL_LATE;
+      mailNote = MAIL_FAILED;
     }
     done(req, res, next, 'donResult', { success, mailNote }, 'annetus');
   });

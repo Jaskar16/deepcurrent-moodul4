@@ -92,7 +92,7 @@ test('Donation: same donation twice within 10 min is recorded once; mail failure
   await check(t, 'Second POST -> 303, still 1 row and 1 mail', r.status === 303 && rows(db).length === 1 && outbox(outboxDir).length === 1, `${rows(db).length} rows`);
 });
 
-test('Donation: mail failure -> row stays, success + "mail may be late"', async (t) => {
+test('Donation: mail failure -> row stays, success + "not sent" note', async (t) => {
   const failing = { send: async () => { throw new Error('SMTP down (test)'); }, kind: 'test', to: MAIL_TO };
   const { base, db } = await startTestApp(t, { mailer: failing });
   const { c, token } = await formPage(base);
@@ -106,8 +106,8 @@ test('Donation: mail failure -> row stays, success + "mail may be late"', async 
   }
   await check(t, '303 and the row is stored', r.status === 303 && rows(db).length === 1, `${r.status}`);
   r = await c.req('/registreerimine/');
-  await check(t, 'Success text + the late-mail note, no stack trace', r.body.includes('annetus on kirja pandud') &&
-    r.body.includes('Kinnituskirja saatmine ebaõnnestus, see võib hilineda.') && !/at .*\.js:\d+/.test(r.body));
+  await check(t, 'Success text + the "not sent" note, no stack trace', r.body.includes('annetus on kirja pandud') &&
+    r.body.includes('Kinnituskirja saatmine ebaõnnestus. Sinu andmed on salvestatud ja vormi pole vaja uuesti saata.') && !/at .*\.js:\d+/.test(r.body));
 });
 
 test('Donation: honeypot -> fake success after the redirect, nothing stored or mailed', async (t) => {
