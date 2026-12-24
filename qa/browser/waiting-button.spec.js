@@ -4,7 +4,8 @@ import { test, expect } from '@playwright/test';
 import Database from 'better-sqlite3';
 
 const base = () => process.env.QA_BASE;
-const count = (email) => { const db = new Database(process.env.QA_DB, { readonly: true }); try { return db.prepare('SELECT COUNT(*) n FROM contact_messages WHERE email = ?').get(email).n; } finally { db.close(); } };
+const query = (sql, ...a) => { const db = new Database(process.env.QA_DB, { readonly: true }); try { return db.prepare(sql).get(...a); } finally { db.close(); } };
+const count = (email) => query('SELECT COUNT(*) n FROM contact_messages WHERE email = ?', email).n;
 let n = 0;
 
 // steps: { pressAgainAt: [ms], stopAt: ms } after the first press.
@@ -19,7 +20,7 @@ async function open(browser, email, steps = {}) {
     const form = document.querySelector('#kontaktivorm'); const button = form.querySelector('[type=submit]');
     form.addEventListener('submit', () => {
       const start = performance.now(); const log = [];
-      setInterval(() => { log.push({ at: Math.round(performance.now() - start), text: button.textContent, disabled: button.disabled }); sessionStorage.setItem('log', JSON.stringify(log)); }, 100);
+      setInterval(() => { log.push({ at: Math.round(performance.now() - start), text: button.textContent, waits: button.getAttribute('aria-disabled') === 'true' }); sessionStorage.setItem('log', JSON.stringify(log)); }, 100);
       pressAgainAt.forEach((ms) => setTimeout(() => form.requestSubmit(), ms));
       if (stopAt) setTimeout(() => window.stop(), stopAt);
     }, { once: true });
@@ -27,12 +28,12 @@ async function open(browser, email, steps = {}) {
   return { ctx, page, button: page.locator('#kontaktivorm [type=submit]') };
 }
 const logOf = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('log')));
-const waiting = (s) => s.disabled && s.text === 'Saadan…';
+const waiting = (s) => s.waits && s.text === 'Saadan…';
 
 // Holds every POST for `ms` before the server gets it.
-async function slow(page, ms) {
+async function slow(page, ms, url = '**/kontakt/') {
   const posts = [];
-  await page.route('**/kontakt/', async (route) => {
+  await page.route(url, async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     posts.push(Date.now());
     await new Promise((r) => setTimeout(r, ms));
@@ -61,7 +62,7 @@ test('stopped request: after 10 seconds the button is ready again and the form c
   await page.waitForTimeout(11_500);
   const log = await logOf(page);
   expect(log.filter((s) => s.at < 9800 && !waiting(s)), 'moments when the button looked ready too early').toEqual([]);
-  expect(log.at(-1)).toMatchObject({ text: 'Saada sõnum', disabled: false });
+  expect(log.at(-1)).toMatchObject({ text: 'Saada sõnum', waits: false });
   await expect(page.locator('#k-email')).toHaveValue('stopped@example.test');
   expect(posts.length).toBe(1);
   expect(count('stopped@example.test')).toBe(0);
@@ -81,5 +82,65 @@ test('Back after a sent form: the button is ready at once', async ({ browser }) 
   await expect(button).toBeVisible();
   await expect(button).toBeEnabled({ timeout: 1000 });
   await expect(button).toHaveText('Saada sõnum');
+  await ctx.close();
+});
+
+// The registration page has two forms. Fills the registration (1 place) and leaves the keyboard focus on its button.
+async function openRegistration(browser, email) {
+  const ctx = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-proto': 'https', 'x-forwarded-for': `10.21.0.${++n}` } });
+  const page = await ctx.newPage();
+  await page.goto(base() + '/registreerimine/');
+  await page.selectOption('#r-ekspeditsioon', query('SELECT slug FROM expeditions WHERE published = 1 ORDER BY seats_free DESC LIMIT 1').slug);
+  await page.fill('#r-osalejad', '1'); await page.fill('#r-nimi', 'Mari Maasikas'); await page.fill('#r-email', email);
+  await page.locator('#registreerimisvorm label.option', { hasText: 'Algaja' }).click();
+  await page.check('#r-vanus'); await page.check('#r-nousolek');
+  await page.locator('#registreerimisvorm [type=submit]').focus();
+  return { ctx, page };
+}
+const bookings = (email) => query('SELECT COUNT(*) n FROM registrations WHERE email = ?', email).n;
+
+test('sent with Enter: the focus stays on the waiting button, the other form looks and works as before, one record', async ({ browser }) => {
+  const { ctx, page } = await openRegistration(browser, 'enter@example.test');
+  const posts = await slow(page, 3000, '**/registreerimine/ekspeditsioon');
+  await page.evaluate(() => {
+    const form = document.querySelector('#registreerimisvorm'); const button = form.querySelector('[type=submit]');
+    const other = document.querySelector('#annetusvorm [type=submit]'); const otherText = other.textContent;
+    form.addEventListener('submit', () => {
+      const start = performance.now(); const log = [];
+      setInterval(() => {
+        log.push({ at: Math.round(performance.now() - start), focus: document.activeElement === button, waits: button.getAttribute('aria-disabled') === 'true', text: button.textContent,
+          otherReady: !other.disabled && !other.hasAttribute('aria-disabled') && other.textContent === otherText });
+        sessionStorage.setItem('log', JSON.stringify(log));
+      }, 100);
+      [700, 1500].forEach((ms) => setTimeout(() => button.click(), ms)); // Enter again on the button is a click
+    }, { once: true });
+  });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#registreerimisvorm').locator('xpath=ancestor::*[@data-form-block]').locator('[data-form-success]')).toContainText('Aitäh, Mari Maasikas.', { timeout: 15_000 });
+  const log = await logOf(page);
+  expect(log.at(-1).at, 'good state: the wait was logged').toBeGreaterThan(2500);
+  expect(log.filter((s) => !s.focus), 'moments without the focus on the button').toEqual([]);
+  expect(log.filter((s) => !waiting(s)), 'moments when the pressed button looked ready').toEqual([]);
+  expect(log.filter((s) => !s.otherReady), 'moments when the other form was locked').toEqual([]);
+  expect(posts.length).toBe(1);
+  expect(bookings('enter@example.test')).toBe(1);
+  await ctx.close();
+});
+
+test('while the registration waits, the donation form can be filled and sent', async ({ browser }) => {
+  const { ctx, page } = await openRegistration(browser, 'both@example.test');
+  await slow(page, 3000, '**/registreerimine/ekspeditsioon');
+  await page.evaluate(() => {
+    document.querySelector('#registreerimisvorm').addEventListener('submit', () => setTimeout(() => {
+      const form = document.querySelector('#annetusvorm');
+      form.querySelector('[name=summa][value="25"]').click(); form.querySelector('[name=sagedus][value=uhekordne]').click();
+      form.querySelector('#a-email').value = 'both@example.test'; form.querySelector('#a-nousolek').click();
+      form.querySelector('[type=submit]').click();
+    }, 700), { once: true });
+  });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#annetusvorm').locator('xpath=ancestor::*[@data-form-block]').locator('[data-form-success]')).toContainText('annetus on kirja pandud', { timeout: 8000 });
+  expect(query("SELECT COUNT(*) n FROM donations WHERE email = 'both@example.test'").n).toBe(1);
+  expect(bookings('both@example.test'), 'never more than one booking').toBeLessThanOrEqual(1);
   await ctx.close();
 });
