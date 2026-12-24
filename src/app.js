@@ -14,15 +14,10 @@ import { createImageService } from './lib/images.js';
 import { SqliteSessionStore } from './lib/session-store.js';
 import { publicRouter, renderNotFound } from './routes/public.js';
 import { createMailer } from './lib/mailer.js';
-import crypto from 'node:crypto';
-import fs from 'node:fs';
+import { inlineScriptHashes } from './lib/inline-scripts.js';
 
-// Module 3's one inline script (head-assets.hbs: swaps no-js -> js before the CSS applies). The CSP allows
-// exactly this script by its hash, so no 'unsafe-inline' is needed.
-const headAssets = fs.readFileSync(path.join(ROOT, 'views/partials/head-assets.hbs'), 'utf8');
-const INLINE_SCRIPT_HASHES = [...headAssets.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-  (m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`
-);
+// Module 3's inline head scripts, allowed by their hashes (src/lib/inline-scripts.js).
+const INLINE_SCRIPT_HASHES = inlineScriptHashes(path.join(ROOT, 'views/partials'), path.join(ROOT, 'views/public'));
 
 export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, mailer = createMailer(config.mail), contactLimit, formLimit, trustProxy = config.trustProxy, listPageSize = config.listPageSize }) {
   const app = express();
