@@ -14,6 +14,7 @@ Black-box tests for module 4 against the real server in production mode (`NODE_E
 | `c8-hygiene.test.js` | 8 repo hygiene (reads this checkout's git data) |
 | `browser/forms-and-a11y.spec.js` | 9 forms end to end (JS on/off), 10 axe |
 | `browser/waiting-button.spec.js` | the submit button on a slow server (also with the keyboard, and the page's other form meanwhile), after a stopped request and after Back |
+| `browser/answer-focus.spec.js` | the page the server sends back after a form: its message has the focus and is on the screen (sent, 409, 422, 429, failed mail); a plain load, a reload and Back don't move the focus |
 
 Run (from `moodul4/qa`):
 ```sh

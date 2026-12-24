@@ -39,6 +39,9 @@ function waitForServer(form) {
     waiting.delete(form);
   });
 }
+// Read by the page that answers the form (below).
+const SENT_KEY = 'dc-form-sent';
+const markSent = () => { try { sessionStorage.setItem(SENT_KEY, '1'); } catch { /* private mode: no focus move */ } };
 // A page the browser kept for Back starts afresh.
 addEventListener('pageshow', () => waiting.forEach((release) => release()));
 // Pressed again (or Enter in a field) while its form waits: stopped here, before forms.js sees it.
@@ -50,7 +53,7 @@ document.addEventListener('submit', (e) => {
 document.addEventListener('submit', (e) => {
   const form = e.target;
   if (!(form instanceof HTMLFormElement) || !form.matches('form[data-m4-form][method="post"]')) return;
-  if (!e.defaultPrevented) return; // M3's script did not run: the browser submits normally
+  if (!e.defaultPrevented) return markSent(); // M3's script did not run: the browser submits normally
   const summary = form.querySelector('[data-form-summary]');
   if (summary && !summary.hidden) return; // M3 found errors and shows them
   const success = form.closest('[data-form-block]')?.querySelector('[data-form-success]');
@@ -59,8 +62,32 @@ document.addEventListener('submit', (e) => {
   Object.defineProperty(form, 'hidden', { configurable: true, get: () => false, set: () => {} });
   if (success) Object.defineProperty(success, 'hidden', { configurable: true, get: () => true, set: () => {} });
   waitForServer(form);
+  markSent();
   form.submit();
 });
+
+// The page the server sent back after a form: the focus goes to its message (the thank-you, or the error summary), as
+// forms.js does with its own. The form leaves a mark when it is sent, and only the page that answers it finds the mark: a
+// plain load, a reload or Back leaves the focus alone (Safari calls the reload of a refused form a new visit).
+(() => {
+  let sent = false;
+  try { sent = sessionStorage.getItem(SENT_KEY) === '1'; sessionStorage.removeItem(SENT_KEY); } catch { /* ignore */ }
+  if (!sent || performance.getEntriesByType('navigation')[0]?.type !== 'navigate') return;
+  // Read now, before forms.js can show an error of its own.
+  const answers = [...document.querySelectorAll('[data-form-success]:not([hidden]), [data-form-summary]:not([hidden])')];
+  if (!answers.length) return;
+  // After "load": the browser first focuses the section named in the address (#ekspeditsioon, #annetus). A visitor who is
+  // already somewhere else on the page by then stays there.
+  addEventListener('load', () => setTimeout(() => {
+    const section = document.getElementById(location.hash.slice(1));
+    if (![document.body, section].includes(document.activeElement)) return;
+    // Two answers when a second form went out before the first one's page came: the one of this address.
+    const answer = answers.find((el) => section?.contains(el)) ?? answers[0];
+    answer.focus();
+    // Safari's own focus scroll can stop just below the message (as in forms.js).
+    if (answer.getBoundingClientRect().top < 0) answer.scrollIntoView({ block: 'center' });
+  }));
+})();
 
 // /ekspeditsioonid/: the server filters, searches, sorts and pages (GET query string). M3's filters.js is
 // switched off on this page (the form has data-m4-filters, not data-filters), because it could only
