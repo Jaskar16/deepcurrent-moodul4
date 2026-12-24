@@ -17,7 +17,7 @@ function runServer(t, extraEnv) {
   db.close();
   const env = { ...process.env, PORT: '0', DB_FILE: path.join(dir, 'x.db'), ENV_FILE: path.join(dir, 'no-such.env'), ...extraEnv };
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
-  // If the server does start, it keeps running: the timeout kills it and status is null.
+  // If the server does start, it keeps running: the timeout ends it (error code ETIMEDOUT).
   return spawnSync(process.execPath, ['src/server.js'], { cwd: ROOT, env, encoding: 'utf8', timeout: 8000 });
 }
 
@@ -29,5 +29,6 @@ test('server refuses to start without SESSION_SECRET', async (t) => {
 
 test('the same server starts when SESSION_SECRET is set (the check above can fail)', async (t) => {
   const r = runServer(t, { SESSION_SECRET: 'a-test-secret-0123456789' });
-  await check(t, 'With SESSION_SECRET -> keeps running until killed', r.status === null && /DeepCurrent back-end/.test(r.stdout), `exit ${r.status}, signal ${r.signal}`);
+  // Still running when the time is up. How it then ends differs: Linux lets it shut down (exit 0), Windows kills it (no exit code).
+  await check(t, 'With SESSION_SECRET -> keeps running until killed', r.error?.code === 'ETIMEDOUT' && /DeepCurrent back-end/.test(r.stdout), `exit ${r.status}, signal ${r.signal}, ${r.error?.code}`);
 });
