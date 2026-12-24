@@ -41,6 +41,19 @@ test('Detail page: a row without a value is left out', async (t) => {
   await check(t, 'Without them neither row, and no empty value', !body.includes('Koordinaadid') && !body.includes('Raskusaste') && !/<dd>\s*<\/dd>/.test(body) && body.includes('<dt>Vabu kohti</dt>'));
 });
 
+test('A one-day trip says "1 päev", every other length "päeva"', async (t) => {
+  const { base, db } = await startTestApp(t);
+  db.prepare("UPDATE expeditions SET duration_days = 1, end_date = start_date WHERE slug = 'frami-vain'").run();
+  const c = client(base);
+  await login(c);
+  const lengths = (html) => [...html.replace(/&nbsp;/g, ' ').matchAll(/(?:<dt>Kestus<\/dt><dd>|<td>)(?:<span class="num">)?(\d+)(?:<\/span>)? (päeva?)(?=<)/g)].map((m) => `${m[1]} ${m[2]}`);
+  for (const p of ['/', '/ekspeditsioonid/?q=Frami', '/ekspeditsioonid/frami-vain/', '/ekspeditsioonid/kermadeci-suvik/', '/admin']) {
+    const found = lengths((await c.req(p)).body);
+    const right = found.every((x) => (x.startsWith('1 ') ? x === '1 päev' : x.endsWith(' päeva')));
+    await check(t, `${p}: the right word after every length`, found.length > 0 && right && (p.includes('kermadeci') || found.includes('1 päev')), found.join(', '));
+  }
+});
+
 test('Admin lists show Estonian time, in winter and in summer', async (t) => {
   const { base, db } = await startTestApp(t);
   const exp = db.prepare('SELECT id FROM expeditions LIMIT 1').get().id;
