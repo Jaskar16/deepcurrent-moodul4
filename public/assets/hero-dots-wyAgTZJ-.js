@@ -1,4 +1,4 @@
-import{A as e,C as t,D as n,E as r,O as i,S as a,T as o,_ as s,a as c,b as l,c as u,d,f as ee,g as f,h as p,i as m,j as h,k as te,l as g,m as _,n as ne,o as v,p as re,r as y,s as b,t as x,u as S,v as ie,w as ae,x as C,y as w}from"./dots-gl-BNaEg41v.js";import{n as oe,t as se}from"./main-CRiJ_Iq3.js";var ce={phone:9e3,wide:24e3},le={phone:320,wide:1100},ue={phone:1100,wide:2600},T={w:3.2,h:1.9,ox:1.42,oy:1.08},de={yaw:-.52,pitch:.17,roll:-.045},et={period:5.6,travel:3.6,start:1.25},tt=`
+import{A as e,C as t,D as n,E as r,O as i,S as a,T as o,_ as s,a as c,b as l,c as u,d,f as ee,g as f,h as p,i as m,j as h,k as te,l as g,m as _,n as ne,o as v,p as re,r as y,s as b,t as x,u as S,v as ie,w as ae,x as C,y as w}from"./dots-gl-BNaEg41v.js";import{n as oe,t as se}from"./main-DytWv_b6.js";var ce={phone:9e3,wide:24e3},le={phone:320,wide:1100},ue={phone:1100,wide:2600},T={w:3.2,h:1.9,ox:1.42,oy:1.08},de={yaw:-.52,pitch:.17,roll:-.045},et={period:5.6,travel:3.6,start:1.25},tt=`
   attribute vec3 aSea; attribute vec3 aSeaN; attribute vec3 aLogo;
   attribute vec4 aSubC; attribute vec4 aSeaC; attribute vec4 aLogoC;
   attribute vec3 aSize; attribute vec3 aRnd;

@@ -128,7 +128,7 @@ Only **published** expeditions ever reach these pages (`src/lib/public-data.js` 
 
 `src/lib/public-data.js` turns the database rows into the same view object M3's `vite.config.js` built from its JSON (Estonian keys, "4 850" numbers, date ranges, depth zones), so the shared partials render unchanged.
 
-**Assets step (committed copies, refreshed by a script).** The current copy is module 3's commit `70c2332`. `npm run assets` reads `../moodul3/dist` (build it there first: `cd ../moodul3 && npm ci && npm run build`) or `M3_DIST`, and the module 3 sources next to that `dist`:
+**Assets step (committed copies, refreshed by a script).** The current copy is module 3's commit `e308df2`. `npm run assets` reads `../moodul3/dist` (build it there first: `cd ../moodul3 && npm ci && npm run build`) or `M3_DIST`, and the module 3 sources next to that `dist`:
 - `public/assets/` (the hashed CSS/JS bundle and the chunks it loads when needed: the dot effects and the sound), `public/fonts/`, `public/brand/`, the favicons and `site.webmanifest`; old files are removed first
 - the static images the markup uses (`01-hero-station-*`, `06-mascot-seahorse-*`, the still pictures `12-hero-sub-*` and `13-dot-seahorse-*`) into `public/images/`; every other picture at the top level of that folder is removed
 - the generated views and partials of the table above, `src/lib/depth.js` and `src/lib/m3-alt-tekstid.json`
