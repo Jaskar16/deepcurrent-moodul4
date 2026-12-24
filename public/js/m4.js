@@ -10,40 +10,43 @@ document.querySelectorAll('form[data-m4-form]').forEach((form) => { form.dataset
 // forms.js handles "submit" on the form and always calls preventDefault(). This listener sits on the document, so it runs
 // after it (the event bubbles up). If M3 found no errors (its error summary stays hidden), the form is submitted for real
 // with form.submit(), and M3's pending fake-success step is switched off on this form.
-// forms.js gives the button back after 400 ms, before a slow server has answered. The buttons then wait on ("Saadan...")
-// until RESEND_MS after the press, so the form doesn't go out twice, and nobody presses a button that does nothing.
+// forms.js gives the button back after 400 ms, before a slow server has answered. The pressed button then waits on
+// ("Saadan...") until RESEND_MS after the press, and this form can't be sent again meanwhile. The page's other form stays
+// usable. The button is aria-disabled, not disabled: a disabled button loses the focus, and a keyboard user their place.
 const RESEND_MS = 10_000;
-let sentAt = -Infinity;
-let release = () => {};
-const submitButtons = () => document.querySelectorAll('form[data-m4-form] [type="submit"]');
+const waiting = new Map(); // form -> the function that ends its wait
 
-function waitForServer(pressed) {
+function waitForServer(form) {
+  const button = form.querySelector('[type="submit"]');
+  const busy = button.dataset.busyText;
   let label = null;
-  const busy = pressed.dataset.busyText;
-  // Runs right after every change of the pressed button, before the page is painted: when forms.js puts its label back
-  // (or the donation amount changes it), the label is kept for later and the waiting state returns.
+  // Runs right after every change of the button's text, before the page is painted: when forms.js puts its label back
+  // (or the donation amount changes it), the label is kept for later and the waiting text returns.
   const hold = () => {
-    if (pressed.textContent !== busy) { label = pressed.textContent; pressed.textContent = busy; }
-    submitButtons().forEach((button) => { if (!button.disabled) button.disabled = true; });
+    if (button.textContent !== busy) { label = button.textContent; button.textContent = busy; }
   };
   const watcher = new MutationObserver(hold);
-  watcher.observe(pressed, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true, subtree: true });
+  watcher.observe(button, { childList: true, characterData: true, subtree: true });
   hold();
-  const end = setTimeout(() => release(), RESEND_MS);
-  release = () => {
+  button.disabled = false; // forms.js has just disabled it
+  button.setAttribute('aria-disabled', 'true');
+  const end = setTimeout(() => waiting.get(form)?.(), RESEND_MS);
+  waiting.set(form, () => {
     clearTimeout(end);
     watcher.disconnect();
-    if (label !== null) pressed.textContent = label;
-    submitButtons().forEach((button) => { button.disabled = false; });
-    sentAt = -Infinity;
-    release = () => {};
-  };
+    if (label !== null) button.textContent = label;
+    button.removeAttribute('aria-disabled');
+    waiting.delete(form);
+  });
 }
-// A page the browser kept for Back starts afresh. Firefox also remembers a disabled button on a page it loads again.
-addEventListener('pageshow', () => {
-  release();
-  submitButtons().forEach((button) => { button.disabled = false; });
-});
+// A page the browser kept for Back starts afresh.
+addEventListener('pageshow', () => waiting.forEach((release) => release()));
+// Pressed again (or Enter in a field) while its form waits: stopped here, before forms.js sees it.
+document.addEventListener('submit', (e) => {
+  if (!waiting.has(e.target)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
 document.addEventListener('submit', (e) => {
   const form = e.target;
   if (!(form instanceof HTMLFormElement) || !form.matches('form[data-m4-form][method="post"]')) return;
@@ -55,9 +58,7 @@ document.addEventListener('submit', (e) => {
   // skips a hidden block, so it plays only on the page the server sends back after a success.
   Object.defineProperty(form, 'hidden', { configurable: true, get: () => false, set: () => {} });
   if (success) Object.defineProperty(success, 'hidden', { configurable: true, get: () => true, set: () => {} });
-  if (performance.now() - sentAt < RESEND_MS) return;
-  sentAt = performance.now();
-  waitForServer(form.querySelector('[type="submit"]'));
+  waitForServer(form);
   form.submit();
 });
 
