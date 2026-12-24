@@ -1,1 +1,7 @@
+* text=auto eol=lf
 *.sh text eol=lf
+*.avif binary
+*.webp binary
+*.png binary
+*.ico binary
+*.woff2 binary
