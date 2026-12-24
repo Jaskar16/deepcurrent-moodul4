@@ -44,7 +44,7 @@ test('C7.2 413: form bodies over 100 kb get the Estonian 413 page on all public 
   for (const url of ['/kontakt/', '/registreerimine/ekspeditsioon', '/registreerimine/annetus', '/admin/login']) {
     const r = await c.post(url, { _csrf: tok, sonum: big });
     assert.equal(r.status, 413, url);
-    assert.match(r.text, /liiga suured/);
+    assert.match(r.text, /Vormis on liiga palju teksti\. Lühenda seda ja proovi uuesti\./);
     noMatch(r.text, LEAK, url);
   }
   const r2 = await admin.post('/admin/expeditions', { _csrf: await admin.token('/admin/expeditions/new'), description: big });
