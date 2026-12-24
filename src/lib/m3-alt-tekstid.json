@@ -1,6 +1,5 @@
 {
-  "approved": false,
-  "note": "Draft, not approved by Jaskar. Source: copy-et.md section 8 (itself an unapproved draft, 2026-12-15), checked against the real images on 2026-12-20. 10 and 11 are new (written from what the images show). 01 has a second text for the 4:5 phone crop, because the submersible is not in that crop. 04 gets the comb jellies the image shows. 06-mascot-seahorse is also used decorative (next to the mascot text); use alt=\"\" there.",
+  "note": "01 to 09 come from the site copy file (copy-et.md, section 8), checked against the real images on 2026-12-20; 04 was adjusted to what the picture really shows; the mascot text (06) is Jaskar's (2026-12-23). 10, 11 and 01-hero-station-4x5 are not in the copy file: Claude wrote them from the pictures, the words \"urgude avad\" in 11 are Jaskar's. Jaskar approved the copy file and the list with the other alt texts on 2026-12-23. 01 has a second text for the 4:5 phone crop, because the submersible is not in that crop. 06-mascot-seahorse is also used decorative (next to the mascot text); use alt=\"\" there.",
   "alt": {
     "01-hero-station": "Süvamere uurimisjaam ookeanipõhjas türkiisselt helendavate akendega, kollane allveesõiduk läheneb tuledega.",
     "01-hero-station-4x5": "Süvamere uurimisjaam ookeanipõhjas türkiisselt helendavate akendega, ees kivid ja oranžid korallid.",
@@ -8,11 +7,11 @@
     "03-exp-trench": "Süvamaandur süviku põhjas, selle valgusvihus ujuvad läbipaistvad kirpvähilised ja kahvatu kala.",
     "04-exp-ice": "Vaade merejää alt: allveerobot tõuseb kaabli otsas jääaugu poole, jää pragudest paistab sinakasrohelist valgust ja vees helendavad kammloomad.",
     "05-exp-twilight": "Kahekohaline akrüülkupliga allveesõiduk sügaval rifil korallide ja hõbedaste kalaparvede keskel.",
-    "06-mascot-seahorse": "DeepCurrenti maskott: lame tumesinine ja türkiisne merihobu korallivärvi kaelarätiku ja märkmikuga.",
+    "06-mascot-seahorse": "DeepCurrenti maskott, merihobu salli ja märkmikuga.",
     "07-texture-bathymetry": "",
-    "08-detail-vessel": "Uurimislaev laseb koidikul kraanaga vette kollase allveesõiduki.",
+    "08-detail-vessel": "Uurimislaev laseb koidikul ahtrikraanaga vette kollase allveesõiduki.",
     "09-detail-lab": "Laeva labor öösel: klaaspurkides helendavad meduusid ja väikesed süvamere kalad, kõrval mikroskoop.",
     "10-exp-seamount": "Allveerobot valgustab veealuse mäe järsku nõlva, mida katavad oranžid ja valged sarvkorallid ning torujad klaaskäsnad; korallide vahel ujuvad väikesed punakad kalad.",
-    "11-exp-abyss": "Süvatasandiku hele mudane põhi, kus prožektoritega instrumendiraami valgusvihus roomavad läbipaistvad meripurgid; ümberringi käsnad, urguavad ja langev merelumi."
+    "11-exp-abyss": "Süvatasandiku mudane põhi instrumendiraami prožektorite valguses: läbipaistvad meripurgid, käsnad, urgude avad ja langev merelumi."
   }
 }
