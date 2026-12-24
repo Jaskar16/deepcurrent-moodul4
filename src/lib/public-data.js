@@ -2,7 +2,7 @@
 // context (moodul3/vite.config.js withView), so the M3 templates and partials render unchanged.
 // Only published expeditions are ever read here: unpublished ones don't exist for the public site.
 import { depthPercent, zoneOf, zoneIndex, ZONES } from './depth.js';
-import { formatNumber } from '../helpers.js';
+import { estonianDate, formatNumber } from '../helpers.js';
 
 const MONTHS = ['jaanuar', 'veebruar', 'märts', 'aprill', 'mai', 'juuni', 'juuli', 'august', 'september', 'oktoober', 'november', 'detsember'];
 const NBSP = '\u00A0';
@@ -49,9 +49,8 @@ const SCHEDULE_PLACE = {
   'porcupine-suvatasandik': 'Põhja-Atlant',
 };
 const dmy = (iso) => iso.split('-').reverse().join('.'); // "2027-04-12" -> "12.04.2027"
-const localIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export function schedule(published, today = localIsoDate(new Date())) {
+export function schedule(published, today = estonianDate()) {
   const fixed = SCHEDULE_FIXED.map((r) => ({ ...r, dateText: dmy(r.iso), timeText: r.clock.replace(':', '.') }));
   const exps = published
     .filter((e) => e.algus >= today)
