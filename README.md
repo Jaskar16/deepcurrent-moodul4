@@ -36,6 +36,8 @@ If `npm ci` stops with a `node-gyp` / Visual Studio error, your npm is older tha
 
 From the hand-in zip alone, without module 2 next to it, `npm run seed` says "Already there: 16": the zip brings the 16 seed pictures in `public/images/expeditions/`.
 
+**Updating an existing database:** `npm run migrate` is enough. Migration 012 also brings in the approved expedition texts. Don't use `npm run seed` for that: it puts the seats, dates and prices of the six seed expeditions back to the seed values.
+
 Without a `SESSION_SECRET` the server refuses to start and says which line of `.env` is missing.
 
 ### Path B: Docker (alternative)
