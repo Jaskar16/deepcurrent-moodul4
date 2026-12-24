@@ -27,12 +27,14 @@ Copy-Item .env.example .env            # Git Bash / macOS: cp .env.example .env
 #   ADMIN_PASSWORD  the admin's password (stored only as a bcrypt hash)
 npm run migrate                        # creates data/deepcurrent.db and all tables
 npm run seed                           # 6 expeditions, the admin from .env, copies the seed images
-npm test                               # optional: 90+ checks on a throwaway database, all must pass
+npm test                               # optional: 550+ checks on a throwaway database, all must pass
 npm start                              # http://localhost:3000  (admin: http://localhost:3000/admin)
 ```
 Seed images: `npm run seed` copies the 800 + 1600 px WebPs from `../moodul2/optimized` (the module 2 folder next to this one). If it is elsewhere, set `ASSETS_SRC=<folder>` in `.env` and run `npm run assets`.
 
 If `npm ci` stops with a `node-gyp` / Visual Studio error, your npm is older than 11: run `npm ci --ignore-scripts` instead (the prebuilt binaries don't need the install scripts).
+
+From the hand-in zip alone, without module 2 next to it, `npm run seed` says "Already there: 16": the zip brings the 16 seed pictures in `public/images/expeditions/`.
 
 Without a `SESSION_SECRET` the server refuses to start and says which line of `.env` is missing.
 
@@ -45,6 +47,7 @@ docker compose up --build              # http://localhost:3000
 ```
 - The first start runs the migrations and the seed; later starts only run new migrations, so the admin's changes stay.
 - The database and uploaded images live in the named volumes `db-data` and `uploads`. `docker compose down` keeps them, `docker compose down -v` deletes them.
+- From the hand-in zips, unzip `moodul2` next to `moodul4` first: the image doesn't take the pictures that lie in `public/images/expeditions/`.
 - The seed images are mounted read-only from `../moodul2/optimized`; remove that line in `docker-compose.yml` if the folder isn't there (the site still runs, the seed expeditions just have no pictures).
 - The container runs as the non-root `node` user and has a health check (`/healthz`).
 - `NODE_ENV` comes from `.env`. With `NODE_ENV=production` the container needs an HTTPS proxy in front and `TRUST_PROXY=1` in `.env` (see "HTTPS proxy and `TRUST_PROXY`" under Security); for a plain `http://localhost:3000` try-out keep `NODE_ENV=development`.
@@ -68,7 +71,7 @@ GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and
 - `migrations/` numbered SQL files (database structure)
 - `scripts/` migrate, seed, assets, dump and the Docker start script
 - `test/` integration tests (`helpers.js` = throwaway DB, app, cookie client)
-- `seed/` expedition data (from the content plan) and image alt texts (draft, not yet approved)
+- `seed/` expedition data (from the content plan) and image alt texts (the same as in module 3)
 - `src/` app: `app.js` (app factory), `server.js`, `routes/` (`admin.js`, `admin-expeditions.js`, `admin-images.js`, `public.js`, `contact.js`), `middleware/` (session, CSRF, admin guard, image access), `lib/` (`slug.js`, `images.js`, `mailer.js`, `public-data.js`, `inline-scripts.js`), `validation.js`, `helpers.js` (Handlebars: numbers as "4 850 m", "4 900 €")
 - `public/` admin CSS; `public/images/expeditions/` seed images (copied, git-ignored)
 - `uploads/expeditions/` images uploaded in the admin (git-ignored, created on first upload)
