@@ -69,15 +69,19 @@ function headBlock(dist, page) {
   return replaceOnce(head, /\n(?=[ \t]*<script type="module")/, '\n{{#if m4}}\n  <script type="module" src="/js/m4.js"></script>\n{{/if}}\n', 'main script');
 }
 
-// Module 3's page templates that need no form or list state from the server. Home's schedule comes from the database.
+// Module 3's page templates that need no form or list state from the server, with the few places the database fills.
 function pageTemplates(m3) {
   const home = replaceOnce(
     replaceOnce(readText(path.join(m3, 'index.html')), /[ \t]*<meta name="theme-color"[\s\S]*?(?=<\/head>)/, '{{> head-assets-home }}\n', '<head> asset block'),
     /(?<=<table class="schedule__table">[\s\S]*?<tbody>\n)[\s\S]*?(?=[ \t]*<\/tbody>)/, SCHEDULE_ROWS, 'schedule table'
   );
+  // An expedition added in the admin may have no pictures yet: no carousel then (its buttons would show "Pilt 1 / 0").
+  const detail = readText(path.join(m3, 'src/pages/expedition.html'));
+  const carousel = detail.match(/[ \t]*<section class="carousel"[\s\S]*?<\/section>\n/)?.[0];
+  if (!carousel) throw new Error('Could not find the carousel in src/pages/expedition.html');
   return {
     'home.hbs': ['index.html', home],
-    'expedition.hbs': ['src/pages/expedition.html', readText(path.join(m3, 'src/pages/expedition.html'))],
+    'expedition.hbs': ['src/pages/expedition.html', detail.replace(carousel, () => `      {{#if images}}\n${carousel}      {{/if}}\n`)],
     'not-found.hbs': ['404.html', readText(path.join(m3, '404.html'))],
   };
 }

@@ -55,6 +55,16 @@ test('Every public page renders from the database', async (t) => {
   }
 });
 
+test('An expedition without pictures has no carousel', async (t) => {
+  const { base, db } = await startTestApp(t);
+  const c = client(base);
+  const path = '/ekspeditsioonid/mustad-suitsetajad/';
+  await check(t, 'With pictures: carousel on the page', (await c.req(path)).body.includes('class="carousel"'));
+  db.prepare("DELETE FROM expedition_images WHERE expedition_id = (SELECT id FROM expeditions WHERE slug = 'mustad-suitsetajad')").run();
+  const r = await c.req(path);
+  await check(t, 'Without pictures: page 200, no carousel and no "Pilt 1 / 0"', r.status === 200 && !r.body.includes('class="carousel"') && !r.body.includes('Pilt 1 /'), `${r.status}`);
+});
+
 test('Unpublished expeditions are hidden everywhere', async (t) => {
   const { base, db } = await startTestApp(t);
   db.prepare("UPDATE expeditions SET published = 0 WHERE slug = 'mustad-suitsetajad'").run();

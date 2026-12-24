@@ -30,6 +30,7 @@
     </div>
 
     <div class="wrap detail">
+      {{#if images}}
       <section class="carousel" aria-roledescription="karussell" aria-label="Pildid: {{nimi}}" data-carousel>
         <div class="carousel__viewport" role="group" tabindex="0" data-carousel-track aria-label="Pildid, liigu nooleklahvidega">
           <ul class="carousel__track" role="list">
@@ -51,6 +52,7 @@
           </ul>
         </div>
       </section>
+      {{/if}}
 
       <aside class="facts-panel" aria-labelledby="andmed-title">
         <h2 id="andmed-title" class="facts-panel__title">Ekspeditsiooni andmed</h2>
