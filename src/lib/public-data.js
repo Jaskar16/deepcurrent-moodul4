@@ -84,7 +84,8 @@ export const DAY_BANDS = [
 ];
 const bandOf = (bands, v) => bands.find((b) => v >= b.min && v <= b.max) ?? bands[bands.length - 1];
 const seatsText = (n) => (n === 0 ? 'Kohad on täis' : n === 1 ? '1 vaba koht' : `${n} vaba kohta`);
-const keepNumbers = (t) => t.replace(/(\d) (\d{3})(?!\d)/g, `$1${NBSP}$2`);
+// "2 300 meetri" and "480 km" never split across lines: a no-break space inside the number and before "km" (as in M3)
+const keepNumbers = (t) => t.replace(/(\d) (\d{3})(?!\d)/g, `$1${NBSP}$2`).replace(/(\d) km\b/g, `$1${NBSP}km`);
 
 function imageUrls(img) {
   const widths = img.widths.split(',').map(Number);
@@ -104,7 +105,7 @@ function toView(row, images) {
     kategooria: row.category,
     luhikirjeldus: keepNumbers(row.short_description),
     kirjeldus: keepNumbers(row.description),
-    asukoht: row.location,
+    asukoht: keepNumbers(row.location),
     ookean: row.region,
     koordinaadid: row.coordinates,
     sugavus_m: row.depth_m,
