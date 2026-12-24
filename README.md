@@ -68,7 +68,7 @@ docker compose up --build              # http://localhost:3000
 | `npm test` | Integration tests (`node --test`, files in `test/`). Every test starts its own app on a throwaway database and uploads folder, so one failure never stops the others. Covers login, CSRF, guard, rate limit, password hashing, SQL parameters, create/edit/delete, uploads, sessions surviving a restart, the missing-secret refusal, the health check and the dump. `npm run smoke` is the same |
 | `npm run dump` | Writes `docs/dump.sql` from a fresh migrate + seed |
 
-GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and `npm test` on every push and pull request (Node 24.12.0, Ubuntu 24.04). Not run on GitHub yet: there is no remote (`GIT-LINK.txt`).
+GitHub Actions (`.github/workflows/test.yml`) runs `npm ci --ignore-scripts` and `npm test` on every push and pull request (Node 24.12.0, Ubuntu 24.04). The repository: https://github.com/Jaskar16/deepcurrent-moodul4.
 
 ## Folders
 - `migrations/` numbered SQL files (database structure)
@@ -226,7 +226,7 @@ Also: every `/admin` response (login, lists, edit pages, redirects, 403/404/413)
 ## Status
 - M4-1: database, seed, admin login/logout, dashboard.
 - M4-2: expedition create/edit/delete, image upload/reorder/remove, number format, smoke checks for all of it.
-- M4-4: `node --test` integration tests, sessions in SQLite (a restart keeps the admin logged in), Dockerfile + compose (build not yet run), GitHub Actions workflow (not run on GitHub yet), install guide, `docs/dump.sql`.
+- M4-4: `node --test` integration tests, sessions in SQLite (a restart keeps the admin logged in), Dockerfile + compose (build not yet run), GitHub Actions workflow, install guide, `docs/dump.sql`.
 - M4-3a: public pages from module 3 served from the database (Home, list, detail, contact, registration, 404), forms with CSRF tokens posting to their final routes (501 until M4-3b), `npm run assets` copies the M3 build.
 - M4-3b: the contact form works (validation, CSRF, rate limit, honeypot, stored, mail to the admin via SMTP or the file outbox, PRG), admin list of contact messages, footer links from the database, cookie line.
 - M4-3c: registration (seats and price from the database; no overbooking from concurrent bookings, and since M4-fix-A an admin edit page opened before a booking can't put the seats back) and donation (recorded only, no payment) work, with mails, duplicate checks and admin lists; contact duplicate check; 413 for a too-large body; SMTP `secure` on port 465.
