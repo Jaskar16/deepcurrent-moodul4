@@ -18,3 +18,9 @@ test('Seed pictures: copied, already in place, or missing', async (t) => {
   await check(t, 'Without it: a is already in place, only b is missing', r.copied === 0 && r.present === 2 && r.missing.join() === 'b-800.webp,b-1600.webp', JSON.stringify(r));
   await check(t, 'The pictures in place are untouched', fs.readFileSync(path.join(target, 'a-800.webp'), 'utf8') === 'new');
 });
+
+test('Docker start: copies only the seed pictures, so a missing module 3 build is not reported as missing pictures', async (t) => {
+  const script = fs.readFileSync(new URL('../scripts/docker-start.sh', import.meta.url), 'utf8');
+  const lines = script.split('\n').filter((l) => l.startsWith('node scripts/assets.js'));
+  await check(t, 'One assets line, with --no-site', lines.length === 1 && lines[0].startsWith('node scripts/assets.js --no-site ||'), lines.join('|'));
+});
