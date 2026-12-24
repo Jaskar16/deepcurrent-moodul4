@@ -57,6 +57,12 @@ document.addEventListener('submit', (e) => {
   form.addEventListener('change', (e) => { if (e.target.name !== 'q') go(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); go(); });
 
+  // Back and Forward: the browser puts the last choices back into the fields, but the list is the one of this address.
+  // reset() returns every field to what the server wrote for it.
+  addEventListener('pageshow', (e) => {
+    if (e.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') form.reset();
+  });
+
   // Phones: the three filters fold behind "Filtrid", as in M3.
   if (toggle && panel) {
     toggle.hidden = false;
