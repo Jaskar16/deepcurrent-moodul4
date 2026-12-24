@@ -238,4 +238,6 @@ Also: every `/admin` response (login, lists, edit pages, redirects, 403/404/413)
 **Known limits.**
 - Capacity vs. registrations: the database has no check that `seats_total - seats_free` equals the booked participants. An admin can still lower or raise the free seats on purpose with a fresh form; only a stale form is refused.
 - Upload batches: a server crash in the middle of moving a batch's files can leave unused files in `uploads/expeditions/` or `uploads/.staging/` (no row points at them, nothing shows them). Crash recovery is out of scope.
+- Two forms on one page: if a visitor sends the donation while the registration is still on its way, the browser drops the registration's page load. A registration that has already reached the server is kept; one that hasn't is not saved, and the page doesn't say so.
+- Photo transition: a key pressed in the instant a detail page appears makes Chrome cancel the photo's glide and log "Transition was aborted because of invalid state". The page itself opens as usual. The keyboard test in `moodul3/tests` presses Tab at that moment, so it reports this at phone width.
 - An existing database needs `npm run migrate` after this update (new table `revoked_sessions`); the Docker start runs it on its own.
