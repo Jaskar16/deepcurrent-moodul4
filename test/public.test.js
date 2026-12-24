@@ -165,6 +165,10 @@ test('Page scripts: M4 script only on the pages that need it, before the M3 scri
     const { body } = await c.req(p);
     const m4 = body.indexOf('src="/js/m4.js"');
     await check(t, `${p}: ${needed ? 'm4.js before main-*.js' : 'no m4.js'}`, needed ? m4 > 0 && m4 < body.indexOf('src="/assets/main-') : m4 === -1);
+    // In Safari a module script doesn't wait for the stylesheet; an inline script below it does, and holds the rest up
+    // (scripts/assets.js). Otherwise the slider on Home measures a page without styles.
+    const styles = body.indexOf('<link rel="stylesheet"');
+    await check(t, `${p}: an inline script between the stylesheet and the module scripts`, styles > 0 && body.slice(styles, body.indexOf('<script type="module"')).includes('<script>'));
   }
   const reg = (await c.req('/registreerimine/')).body;
   await check(t, 'Forms carry data-m4-form, not data-form: without m4.js the M3 script cannot fake a success',
