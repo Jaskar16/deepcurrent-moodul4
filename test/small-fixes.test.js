@@ -40,3 +40,20 @@ test('Detail page: a row without a value is left out', async (t) => {
   ({ body } = await c.req('/ekspeditsioonid/frami-vain/'));
   await check(t, 'Without them neither row, and no empty value', !body.includes('Koordinaadid') && !body.includes('Raskusaste') && !/<dd>\s*<\/dd>/.test(body) && body.includes('<dt>Vabu kohti</dt>'));
 });
+
+test('Admin lists show Estonian time, in winter and in summer', async (t) => {
+  const { base, db } = await startTestApp(t);
+  const exp = db.prepare('SELECT id FROM expeditions LIMIT 1').get().id;
+  // 22:30 UTC on 14 January is 00:30 on the 15th in Estonia (UTC+2); 21:05 UTC on 1 July is 00:05 on the 2nd (UTC+3).
+  for (const at of ['2027-01-14 22:30:00', '2027-07-01 21:05:00']) {
+    db.prepare("INSERT INTO contact_messages (name, email, topic, message, consent, created_at) VALUES ('A', 'a@example.com', 'uldine', 'Sõnum on siin.', 1, ?)").run(at);
+    db.prepare("INSERT INTO registrations (expedition_id, participants, name, email, experience, adult, consent, total_eur, created_at) VALUES (?, 1, 'A', 'a@example.com', 'algaja', 1, 1, 100, ?)").run(exp, at);
+    db.prepare("INSERT INTO donations (amount_cents, frequency, email, consent, created_at) VALUES (500, 'once', 'a@example.com', 1, ?)").run(at);
+  }
+  const c = client(base);
+  await login(c);
+  for (const p of ['/admin/messages', '/admin/registrations', '/admin/donations']) {
+    const { body } = await c.req(p);
+    await check(t, `${p}: 15.1.2027 00.30 and 2.7.2027 00.05`, body.includes('15.1.2027 00.30') && body.includes('2.7.2027 00.05'), body.match(/<td>[^<]*2027[^<]*/g)?.join('|'));
+  }
+});

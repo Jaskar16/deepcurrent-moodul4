@@ -6,6 +6,13 @@ const NBSP = '\u00A0';
 const M3_ALT = JSON.parse(fs.readFileSync(new URL('./lib/m3-alt-tekstid.json', import.meta.url), 'utf8')).alt;
 const dateFormat = new Intl.DateTimeFormat('et-EE', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
+// created_at is stored in UTC ("2027-01-14 22:30:00"); the admin lists show Estonian time: "15.1.2027 00.30".
+const clockFormat = new Intl.DateTimeFormat('et-EE', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Tallinn' });
+function estonianTime(utc) {
+  const p = Object.fromEntries(clockFormat.formatToParts(new Date(`${utc.replace(' ', 'T')}Z`)).map((x) => [x.type, x.value]));
+  return `${p.day}.${p.month}.${p.year} ${p.hour}.${p.minute}`;
+}
+
 // "4850" -> "4 850", "12000" -> "12 000" (no-break space), like the site copy.
 // Intl et-EE leaves 4-digit numbers ungrouped ("4850"), so the grouping is done here.
 export function formatNumber(n) {
@@ -27,6 +34,7 @@ export const helpers = {
   number: (n, unit) => formatNumber(n) + (typeof unit === 'string' ? NBSP + unit : ''),
   price: (eur) => formatNumber(eur) + NBSP + '€',
   date: (iso) => dateFormat.format(new Date(`${iso}T00:00:00Z`)),
+  time: estonianTime,
   eq: (a, b) => a === b,
   // {{concat "/a/" id}} -> "/a/5" (the last argument is Handlebars' options object).
   concat: (...parts) => parts.slice(0, -1).join(''),
@@ -37,5 +45,4 @@ export const helpers = {
   // Used by the module 3 templates and partials.
   inc: (i) => Number(i) + 1,
   gt: (a, b) => a > b,
-
 };

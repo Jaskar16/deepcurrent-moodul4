@@ -169,7 +169,7 @@ Both forms are on `/registreerimine/` and follow the contact form's order: CSRF 
 
 **Mail failure** (both): the row stays, the user sees the success text (without the sentence that promises a confirmation) plus "Kinnituskirja saatmine ebaõnnestus. Sinu andmed on salvestatud ja vormi pole vaja uuesti saata.", the server log names the row id.
 
-**Admin**: `/admin/registrations` and `/admin/donations` (linked on the dashboard), read-only, newest first, 20 per page (`?lk=2`), everything escaped.
+**Admin**: `/admin/registrations` and `/admin/donations` (linked on the dashboard), read-only, newest first, 20 per page (`?lk=2`), everything escaped. The database stores UTC; all three lists (messages too) show Estonian time.
 
 **Mail setup.** Settings in `.env` (see `.env.example`):
 - Without `SMTP_HOST` (default, and in every test): Nodemailer builds each mail exactly as it would send it and writes it as an `.eml` file to `OUTBOX_DIR` (default `data/outbox/`). Open one in any mail program or text editor. `data/` is git-ignored and is never served over HTTP (a test checks this). **The outbox proves the mail is built and handed to the transport, not that it is delivered.**
