@@ -76,9 +76,10 @@ document.addEventListener('submit', (e) => {
   // Read now, before forms.js can show an error of its own.
   const answers = [...document.querySelectorAll('[data-form-success]:not([hidden]), [data-form-summary]:not([hidden])')];
   if (!answers.length) return;
-  // After "load": the browser first focuses the section named in the address (#ekspeditsioon, #annetus). A visitor who is
-  // already somewhere else on the page by then stays there.
-  addEventListener('load', () => setTimeout(() => {
+  // After "load" and the next frame: the browser first focuses the section named in the address (#ekspeditsioon, #annetus).
+  // Chrome does that just before it draws a frame, on a fast page after "load", and would take the focus back. A visitor
+  // who is already somewhere else on the page by then stays there.
+  addEventListener('load', () => requestAnimationFrame(() => setTimeout(() => {
     const section = document.getElementById(location.hash.slice(1));
     if (![document.body, section].includes(document.activeElement)) return;
     // Two answers when a second form went out before the first one's page came: the one of this address.
@@ -86,7 +87,7 @@ document.addEventListener('submit', (e) => {
     answer.focus();
     // Safari's own focus scroll can stop just below the message (as in forms.js).
     if (answer.getBoundingClientRect().top < 0) answer.scrollIntoView({ block: 'center' });
-  }));
+  })));
 })();
 
 // /ekspeditsioonid/: the server filters, searches, sorts and pages (GET query string). M3's filters.js is
