@@ -114,6 +114,27 @@ test('the mail failed: the message that says so takes the focus, on all three fo
   } finally { await app.stop(); }
 });
 
+test('the thank-you keeps the focus when the browser focuses the section of the address late', async ({ browser }) => {
+  // On a fast page Chrome focuses that section just before the first frame, after "load". Here it always happens so: the
+  // frames wait until 100 ms after "load", then the section gets the focus, then the frame runs.
+  for (const f of [FORMS.register, FORMS.donate]) {
+    const { ctx, page } = await open(browser, f);
+    await page.addInitScript(() => {
+      const frame = window.requestAnimationFrame.bind(window);
+      const waiting = [];
+      window.requestAnimationFrame = (callback) => waiting.push(callback);
+      addEventListener('load', () => setTimeout(() => {
+        window.requestAnimationFrame = frame;
+        document.getElementById(location.hash.slice(1))?.focus();
+        waiting.forEach((callback) => frame(callback));
+      }, 100));
+    });
+    await send(page, f);
+    await answered(page, thanks(page, f), f.thanks);
+    await ctx.close();
+  }
+});
+
 test('a plain load leaves the focus alone, and an address with a fragment to the browser', async ({ browser }) => {
   for (const [url, expected] of [['/kontakt/', 'BODY'], ['/registreerimine/', 'BODY'], ['/registreerimine/#annetus', 'annetus']]) {
     const ctx = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-proto': 'https' } });
