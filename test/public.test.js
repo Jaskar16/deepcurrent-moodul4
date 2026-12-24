@@ -174,3 +174,17 @@ test('Page scripts: M4 script only on the pages that need it, before the M3 scri
   await check(t, 'List: the depth pins sink on a plain load, and stand still after a search, filter or sort',
     plain.includes("classList.add('sink')") && !filtered.includes("classList.add('sink')"));
 });
+
+test('Numbers stay whole: no-break space inside a number and before "km" in the location and the texts', async (t) => {
+  const { base } = await startTestApp(t, { listPageSize: 6 });
+  const c = client(base);
+  const list = (await c.req('/ekspeditsioonid/')).body;
+  const cases = [['great-meteor', 'umbes 1\u00A0000\u00A0km lõunas'], ['porcupine-suvatasandik', 'umbes 480\u00A0km edelas']];
+  for (const [slug, text] of cases) {
+    const { body } = await c.req(`/ekspeditsioonid/${slug}/`);
+    await check(t, `${slug}: location row and description`, body.split(text).length === 3, `${body.split(text).length - 1} of 2`);
+    await check(t, `${slug}: location row on the list`, list.includes(text));
+    await check(t, `${slug}: no plain space left in a number or before "km"`, !/\d \d{3}(?!\d)|\d km\b/.test((body.match(/<main[\s\S]*<\/main>/)?.[0] ?? '1 km').replace(/<[^>]*>/g, '\n')));
+  }
+  await check(t, 'Search still finds the place by a plain space', (await c.req('/ekspeditsioonid/?q=480%20km')).body.includes('Leitud 1 ekspeditsioon'));
+});
