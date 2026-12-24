@@ -30,3 +30,13 @@ test('Registration: only the participant\'s mail fails -> note shown, the centre
   await check(t, 'The centre got its mail', sent.length === 1 && sent[0].subject.startsWith('Uus registreerimine:'), `${sent.length}`);
   await check(t, 'The note is shown and no confirmation is promised', body.includes('Kinnituskirja saatmine ebaõnnestus.') && !body.includes('Kinnituse saadame'));
 });
+
+test('Detail page: a row without a value is left out', async (t) => {
+  const { base, db } = await startTestApp(t);
+  const c = client(base);
+  let { body } = await c.req('/ekspeditsioonid/frami-vain/');
+  await check(t, 'With values both rows are there', body.includes('<dt>Koordinaadid</dt><dd>79°00′ N, 4°20′ E</dd>') && /<dt>Raskusaste<\/dt><dd>\S/.test(body));
+  db.prepare("UPDATE expeditions SET coordinates = NULL, difficulty = NULL WHERE slug = 'frami-vain'").run();
+  ({ body } = await c.req('/ekspeditsioonid/frami-vain/'));
+  await check(t, 'Without them neither row, and no empty value', !body.includes('Koordinaadid') && !body.includes('Raskusaste') && !/<dd>\s*<\/dd>/.test(body) && body.includes('<dt>Vabu kohti</dt>'));
+});

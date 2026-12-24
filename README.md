@@ -114,7 +114,7 @@ Only **published** expeditions ever reach these pages (`src/lib/public-data.js` 
 
 | File in `views/` | Comes from | Changes |
 |---|---|---|
-| `public/home.hbs`, `public/expedition.hbs`, `public/not-found.hbs` | generated from `index.html`, `src/pages/expedition.html`, `404.html` | Home: the head block, and the schedule rows come from the database. Detail: no carousel when the expedition has no pictures. If module 3 changes at one of these places, the script stops with a message |
+| `public/home.hbs`, `public/expedition.hbs`, `public/not-found.hbs` | generated from `index.html`, `src/pages/expedition.html`, `404.html` | Home: the head block, and the schedule rows come from the database. Detail: no carousel when the expedition has no pictures, and no row for empty coordinates or difficulty. If module 3 changes at one of these places, the script stops with a message |
 | `partials/`: `depth-scale`, `dot-seahorse`, `exp-card`, `exp-row`, `form-summary`, `gauge`, `header`, `logo`, `motion-button`, `photo-head`, `sink-head` | generated from `src/partials/` | none |
 | `partials/head-assets.hbs`, `partials/head-assets-home.hbs` | generated from the built `dist/404.html` and `dist/index.html` (file names with hashes) | `m4.js` before module 3's script on the pages that ask for it (`{{> head-assets m4=true }}`) |
 | `public/expeditions.hbs`, `public/contact.hbs`, `public/register.hbs`, `partials/footer.hbs` | module 4's own, ported by hand from the same pages in module 3 | server filters, search and page links; `action`, CSRF field, honeypot, server messages and typed values; footer links from the database and the cookie line |

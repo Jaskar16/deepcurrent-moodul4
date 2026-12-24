@@ -76,13 +76,13 @@
         </div>
         <dl class="facts-panel__list">
           <div><dt>Asukoht</dt><dd>{{asukoht}}</dd></div>
-          <div><dt>Koordinaadid</dt><dd>{{koordinaadid}}</dd></div>
+          {{#if koordinaadid}}<div><dt>Koordinaadid</dt><dd>{{koordinaadid}}</dd></div>{{/if}}
           <div><dt>Sügavus</dt><dd>kuni {{depthText}}&nbsp;m</dd></div>
           <div><dt>Kestus</dt><dd>{{kestus_paeva}} päeva</dd></div>
           <div><dt>Kuupäev</dt><dd><time datetime="{{algus}}">{{dateText}}</time></dd></div>
           <div><dt>Hind</dt><dd>{{priceText}}&nbsp;€ osaleja kohta</dd></div>
           <div><dt>Vabu kohti</dt><dd>{{kohti_vabu}} / {{kohti_kokku}}</dd></div>
-          <div><dt>Raskusaste</dt><dd>{{raskusaste}}</dd></div>
+          {{#if raskusaste}}<div><dt>Raskusaste</dt><dd>{{raskusaste}}</dd></div>{{/if}}
         </dl>
       </aside>
 
