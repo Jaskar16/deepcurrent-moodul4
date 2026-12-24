@@ -256,6 +256,8 @@ export function createPublicData(db) {
       nextHref: page < pages ? href({ lk: String(page + 1) }) : null,
       pageLinks: Array.from({ length: pages }, (_, i) => ({ n: i + 1, href: href({ lk: String(i + 1) }), current: i + 1 === page })),
       resetHref: listHref({ jarjesta: state.jarjesta }),
+      // The visitor has searched, filtered or sorted: the depth pins then show their end state, as in M3 after a change.
+      settled: ['q', 'kategooria', 'asukoht', 'sugavus', 'kestus'].some((k) => state[k]) || state.jarjesta !== DEFAULT_SORT,
       activeFilters: ['asukoht', 'sugavus', 'kestus'].filter((k) => state[k]).length,
     };
   }

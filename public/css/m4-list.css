@@ -7,6 +7,8 @@
 /* "Filtrid" (phones) only folds the panel with JS: m4.js unhides it. .btn display beat the hidden attribute, so without JS
    a dead button showed at every width (seen in the M4-3d page-size run, 2026-12-21). */
 .filters__toggle[hidden] { display: none; }
+/* M3's script did not arrive (html goes back to no-js): the filters are open, so the toggle would do nothing. */
+.no-js .filters__toggle { display: none; }
 
 /* M3 hides "Näita tulemusi" from 48em up (its filters were live). Without JS it is the way to send the form. */
 @media (min-width: 48em) { .no-js .filters__apply { display: inline-flex; } }

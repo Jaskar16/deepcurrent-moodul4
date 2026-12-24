@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ekspeditsioonid 2027 – DeepCurrent</title>
   <meta name="description" content="Kuus süvamere bioloogia ekspeditsiooni 2027. aastal: vali asukoha, sügavuse ja kestuse järgi ning registreeru osalejaks.">
-{{> head-assets }}
+{{#unless list.settled}}
+{{> sink-head }}
+{{/unless}}
+{{> photo-head }}
+{{> head-assets m4=true }}
   <link rel="stylesheet" href="/css/m4-list.css">
 </head>
 <body class="page-light">
@@ -69,7 +73,7 @@
             </div>
           </fieldset>
           <div class="filters__actions">
-            <button class="btn btn--primary filters__apply" type="submit" data-filters-apply>Näita tulemusi</button>
+            <button class="btn btn--primary filters__apply" type="submit">Näita tulemusi</button>
             <a class="filters__reset" href="{{list.resetHref}}">Tühjenda filtrid</a>
           </div>
         </div>
@@ -106,7 +110,7 @@
       {{/if}}
 
       <div class="empty" data-empty{{#if list.total}} hidden{{/if}}>
-        <h2 class="empty__title">Nende valikutega ekspeditsiooni ei leidnud</h2>
+        <h2 class="empty__title">Nende valikutega ekspeditsioone ei leitud</h2>
         <p>Proovi mõnda filtrit muuta või vaata kõiki ekspeditsioone.</p>
         <a class="btn btn--ghost" href="/ekspeditsioonid/">Tühjenda filtrid</a>
       </div>

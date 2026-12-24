@@ -9,10 +9,10 @@ import { registerRouter } from './register.js';
 // The sort options of M3's list page (copy-et.md), in M3's order; the values are the SORTS whitelist keys.
 const SORT_OPTIONS = [
   ['kuupaev', 'Varaseim kuupäev'],
-  ['hind-odavam', 'Hind: odavam enne'],
-  ['hind-kallim', 'Hind: kallim enne'],
-  ['sugavus', 'Sügavus: sügavam enne'],
-  ['kestus', 'Kestus: lühem enne'],
+  ['hind-odavam', 'Hind: odavamad eespool'],
+  ['hind-kallim', 'Hind: kallimad eespool'],
+  ['sugavus', 'Sügavus: sügavamad eespool'],
+  ['kestus', 'Kestus: lühemad eespool'],
 ];
 
 const page = (view, locals = {}) => ({ layout: false, helpers: { alt: m3Alt }, ...locals });
