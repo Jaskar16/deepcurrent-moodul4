@@ -22,5 +22,10 @@ button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Header logo: L5 medium horizontal lockup (brand/logo/), the on-light file (the admin is always light). */
 .admin-logo { display: inline-flex; padding: 0; }
-.admin-logo img { height: 2.25rem; width: auto; display: block; }
+.admin-logo img { height: 2.25rem; width: auto; max-width: none; flex-shrink: 0; display: block; }
+/* On a phone the header takes two rows: the logo keeps its size, the e-mail and "Logi välja" go below it. */
+body > header nav { flex-wrap: wrap; }
+body > header nav ul:last-of-type { margin-left: calc(var(--pico-nav-element-spacing-horizontal) * -1); }
+body > header nav li { min-width: 0; overflow-wrap: anywhere; }
+body > header nav button { white-space: nowrap; }
 .message-text { white-space: pre-line; min-width: 18rem; }
