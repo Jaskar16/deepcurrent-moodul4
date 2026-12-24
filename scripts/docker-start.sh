@@ -9,5 +9,6 @@ if [ ! -f data/.seeded ]; then
   touch data/.seeded
 fi
 # Seed images come from the read-only /assets mount (ASSETS_SRC); missing files are only a warning.
-node scripts/assets.js || echo "Seed images missing: mount moodul2/optimized at /assets (see docker-compose.yml)."
+# --no-site: module 3's build is not in the image; its files are already in public/.
+node scripts/assets.js --no-site || echo "Seed images missing: mount moodul2/optimized at /assets (see docker-compose.yml)."
 exec node src/server.js
