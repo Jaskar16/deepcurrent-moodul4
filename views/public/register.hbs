@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Registreeru või anneta – DeepCurrent</title>
   <meta name="description" content="Registreeru süvamere ekspeditsioonile osalejaks või toeta uuringuid ühekordse või igakuise annetusega.">
-{{> head-assets }}
+{{> head-assets m4=true }}
 </head>
 <body class="page-light">
   {{> header light=true }}
@@ -28,7 +28,8 @@
     </div>
 
     {{!-- M4: copied from moodul3/registreerimine/index.html. The forms post to /registreerimine/ekspeditsioon and
-         /registreerimine/annetus with a CSRF token; M3's forms.js validates first, public/js/m4.js then submits for real. --}}
+         /registreerimine/annetus with a CSRF token. data-m4-form: public/js/m4.js hands the forms to M3's forms.js (which validates) and then submits
+         them for real. If m4.js does not load, forms.js never sees them and the browser submits them on its own. --}}
     <section class="form-section" id="ekspeditsioon" aria-labelledby="reg-title" tabindex="-1">
       <div class="wrap">
         <div class="form-section__head">
@@ -38,7 +39,7 @@
 
         <div class="form-layout">
           <div class="form-block" data-form-block>
-            <form class="form" id="registreerimisvorm" action="/registreerimine/ekspeditsioon#ekspeditsioon" method="post" data-form="register"{{#if reg.success}} hidden{{/if}}>
+            <form class="form" id="registreerimisvorm" action="/registreerimine/ekspeditsioon#ekspeditsioon" method="post" data-m4-form="register"{{#if reg.success}} hidden{{/if}}>
               <input type="hidden" name="_csrf" value="{{csrfToken}}">
               {{> server-summary reg }}
               <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
@@ -47,7 +48,7 @@
                 <label for="r-ekspeditsioon">Ekspeditsioon <span class="req" aria-hidden="true">*</span></label>
                 <select id="r-ekspeditsioon" name="ekspeditsioon" required aria-describedby="r-ekspeditsioon-viga"{{#if reg.errors.ekspeditsioon}} aria-invalid="true"{{/if}}>
                   <option value="">Vali ekspeditsioon</option>
-                  {{#each site.all}}<option value="{{slug}}" data-name="{{nimi}}" data-date="{{dateText}}" data-price="{{hind_eur}}" data-seats="{{kohti_vabu}}"{{#if full}} disabled{{/if}}{{#if (eq ../reg.values.ekspeditsioon slug)}}{{#unless full}} selected{{/unless}}{{/if}}>{{nimi}}{{#if full}} – Kohad on täis{{/if}}</option>{{/each}}
+                  {{#each site.all}}<option value="{{slug}}" data-name="{{nimi}}" data-date="{{dateText}}" data-price="{{hind_eur}}" data-seats="{{kohti_vabu}}"{{#if full}} disabled{{/if}}{{#if (eq ../reg.values.ekspeditsioon slug)}}{{#unless full}} selected{{/unless}}{{/if}}>{{nimi}}{{#if full}} – kohad on täis{{/if}}</option>{{/each}}
                 </select>
                 <p class="form-field__error" id="r-ekspeditsioon-viga"{{#unless reg.errors.ekspeditsioon}} hidden{{/unless}}>{{reg.errors.ekspeditsioon}}</p>
               </div>
@@ -56,7 +57,7 @@
                 <div class="form-field">
                   <label for="r-kuupaev">Kuupäev</label>
                   <input id="r-kuupaev" name="kuupaev" type="text" readonly aria-describedby="r-kuupaev-abi" data-reg-date>
-                  <p class="form-field__help" id="r-kuupaev-abi">Igal ekspeditsioonil on üks kindel kuupäev.</p>
+                  <p class="form-field__help" id="r-kuupaev-abi">Igal ekspeditsioonil on üks kindel toimumisaeg.</p>
                 </div>
                 <div class="form-field">
                   <label for="r-osalejad">Osalejate arv <span class="req" aria-hidden="true">*</span></label>
@@ -121,8 +122,8 @@
                 <input id="r-veebileht" name="veebileht" type="text" tabindex="-1" autocomplete="off">
               </div>
 
-              {{!-- M3-C2 (W1): phones/tablets see the total right before the button (the summary panel sits below the form there); hidden from 64em, where the panel is beside the form --}}
-              <p class="form__total" data-sum-inline-row><span class="form__total-label">Kokku</span> <span class="num form__total-value" data-sum-inline>–</span></p>
+              {{!-- Phones and tablets see the total right before the button (the summary panel sits below the form there); hidden from 64em, where the panel is beside the form --}}
+              <p class="form__total"><span class="form__total-label">Kokku</span> <span class="num form__total-value" data-sum-inline>–</span></p>
               <div class="form__submit">
                 <button class="btn btn--primary" type="submit" data-busy-text="Saadan…">Registreeru</button>
               </div>
@@ -162,7 +163,7 @@
         </div>
 
         <div class="form-block form-block--wide" data-form-block>
-          <form class="form" id="annetusvorm" action="/registreerimine/annetus#annetus" method="post" data-form="donate"{{#if don.success}} hidden{{/if}}>
+          <form class="form" id="annetusvorm" action="/registreerimine/annetus#annetus" method="post" data-m4-form="donate"{{#if don.success}} hidden{{/if}}>
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
             {{> server-summary don }}
             <p class="form__required">Tärniga (*) väljad on kohustuslikud.</p>
@@ -182,7 +183,7 @@
             <div class="form-field form-field--narrow" data-other-field>
               <label for="a-muu">Summa eurodes</label>
               <input id="a-muu" name="muu_summa" type="text" inputmode="decimal" autocomplete="transaction-amount" placeholder="Nt 40" aria-describedby="a-muu-abi a-muu-viga" value="{{don.values.muu_summa}}"{{#if don.errors.muu_summa}} aria-invalid="true"{{/if}}>
-              <p class="form-field__help" id="a-muu-abi">5 kuni 10 000 €.</p>
+              <p class="form-field__help" id="a-muu-abi">5&nbsp;€ kuni 10&nbsp;000&nbsp;€.</p>
               <p class="form-field__error" id="a-muu-viga"{{#unless don.errors.muu_summa}} hidden{{/unless}}>{{don.errors.muu_summa}}</p>
             </div>
 
