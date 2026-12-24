@@ -1,7 +1,7 @@
 #!/bin/sh
 # Container start (Dockerfile CMD): migrate, seed once, copy the seed images, then run the server.
-# The seed runs only on the first start (marker file in the data volume), so a restart
-# never overwrites what the admin changed.
+# The seed runs only on the first start (marker file in the data volume), so a seed expedition the admin
+# deleted doesn't come back with every restart. On a restored database it only adds what is missing.
 set -e
 node scripts/migrate.js
 if [ ! -f data/.seeded ]; then

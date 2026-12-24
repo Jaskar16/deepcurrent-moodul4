@@ -36,7 +36,7 @@ If `npm ci` stops with a `node-gyp` / Visual Studio error, your npm is older tha
 
 From the hand-in zip alone, without module 2 next to it, `npm run seed` says "Already there: 16": the zip brings the 16 seed pictures in `public/images/expeditions/`.
 
-**Updating an existing database:** `npm run migrate` is enough. Migration 012 also brings in the approved expedition texts. Don't use `npm run seed` for that: it puts the seats, dates and prices of the six seed expeditions back to the seed values.
+**Updating an existing database:** `npm run migrate` is enough. Migration 012 also brings in the approved expedition texts; `npm run seed` doesn't, because it leaves the expeditions that are already there as they are.
 
 Without a `SESSION_SECRET` the server refuses to start and says which line of `.env` is missing.
 
@@ -47,7 +47,7 @@ cd moodul4
 Copy-Item .env.example .env            # fill in SESSION_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
 docker compose up --build              # http://localhost:3000
 ```
-- The first start runs the migrations and the seed; later starts only run new migrations, so the admin's changes stay.
+- The first start runs the migrations and the seed; later starts only run new migrations. If you put a saved database into a new volume, the first start adds the seed expeditions that are missing from it and changes none of the others.
 - The database and uploaded images live in the named volumes `db-data` and `uploads`. `docker compose down` keeps them, `docker compose down -v` deletes them.
 - From the hand-in zips, unzip `moodul2` next to `moodul4` first: the image doesn't take the pictures that lie in `public/images/expeditions/`.
 - The seed images are mounted read-only from `../moodul2/optimized`; remove that line in `docker-compose.yml` if the folder isn't there (the site still runs, the seed expeditions just have no pictures).
@@ -62,7 +62,8 @@ docker compose up --build              # http://localhost:3000
 |---|---|
 | `npm start` | Starts the server (`src/server.js`) |
 | `npm run migrate` | Runs new `migrations/NNN_*.sql` files in order, each in a transaction |
-| `npm run seed` | Loads `seed/expeditions.json`, creates/updates the admin and copies the seed images; safe to run again (uploaded images are kept) |
+| `npm run seed` | Adds the expeditions of `seed/expeditions.json` that are not in the database (matched by slug, so a deleted one comes back), creates the admin from `.env` and copies the seed images. Safe to run again: expeditions that are already there keep their texts, dates, prices, free seats and pictures. If `ADMIN_PASSWORD` in `.env` has changed, the admin gets the new password |
+| `npm run seed -- --reset` | The same, but puts the six seed expeditions back to the seed values: texts, dates, prices, seed pictures **and free seats, although the registrations stay**. Other expeditions, uploaded pictures, registrations and whether an expedition is published don't change |
 | `npm run assets` | Copies the seed images (the 800 + 1600 px WebPs from `../moodul2/optimized` or `ASSETS_SRC` into `public/images/expeditions/`, git-ignored) **and** the module 3 front-end from `../moodul3/dist` (or `M3_DIST`): see "Public pages" below. `npm run assets -- --no-site` copies only the seed images |
 | `npm test` | Integration tests (`node --test`, files in `test/`). Every test starts its own app on a throwaway database and uploads folder, so one failure never stops the others. Covers login, CSRF, guard, rate limit, password hashing, SQL parameters, create/edit/delete, uploads, sessions surviving a restart, the missing-secret refusal, the health check and the dump. `npm run smoke` is the same |
 | `npm run dump` | Writes `docs/dump.sql` from a fresh migrate + seed |
