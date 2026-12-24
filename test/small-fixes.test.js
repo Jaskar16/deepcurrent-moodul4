@@ -57,3 +57,18 @@ test('Admin lists show Estonian time, in winter and in summer', async (t) => {
     await check(t, `${p}: 15.1.2027 00.30 and 2.7.2027 00.05`, body.includes('15.1.2027 00.30') && body.includes('2.7.2027 00.05'), body.match(/<td>[^<]*2027[^<]*/g)?.join('|'));
   }
 });
+
+test('Error page: a link back to the site', async (t) => {
+  const { base, db } = await startTestApp(t);
+  const c = client(base);
+  const link = '<a href="/">Avaleht</a>';
+  let r = await c.req('/kontakt/', { method: 'POST', form: { nimi: 'Mari' } });
+  await check(t, '403 page', r.status === 403 && r.body.includes(link), `${r.status}`);
+  r = await c.req('/ekspeditsioonid/%E0%A4%A/');
+  await check(t, '400 page', r.status === 400 && r.body.includes(link), `${r.status}`);
+  db.close();
+  const orig = console.error;
+  console.error = () => {};
+  try { r = await c.req('/kontakt/'); } finally { console.error = orig; }
+  await check(t, '500 page', r.status === 500 && r.body.includes(link), `${r.status}`);
+});
