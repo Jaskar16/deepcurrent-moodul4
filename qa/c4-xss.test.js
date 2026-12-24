@@ -125,17 +125,17 @@ test('C4.6 CSP: script-src has no unsafe-inline / unsafe-eval, script-src-attr n
   assert.match(admin500.headers.get('content-security-policy'), /script-src 'self'/);
 });
 
-test('C4.7 there is no inline <script> in rendered pages other than the one hash-allowed by CSP, and no inline event-handler attributes', async () => {
+test('C4.7 there is no inline <script> in rendered pages other than the ones hash-allowed by CSP, and no inline event-handler attributes', async () => {
   const c = app.client({ ip: '10.4.0.8' });
   for (const p of ['/', '/ekspeditsioonid/', `/ekspeditsioonid/${slug}/`, '/kontakt/', '/registreerimine/', '/admin/login']) {
     const r = await c.get(p);
     const inline = [...r.text.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
-    assert.ok(inline.length <= 1, `${p}: ${inline.length} inline scripts`);
+    assert.ok(inline.length <= 3, `${p}: ${inline.length} inline scripts`); // module 3's head scripts: shared, depth pins, photo transition
     assert.doesNotMatch(r.text, /\son(click|load|error|mouseover|focus|submit)\s*=/i, p);
     const csp = r.headers.get('content-security-policy');
     for (const m of inline) {
       const { createHash } = await import('node:crypto');
-      const h = `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`;
+      const h = `'sha256-${createHash('sha256').update(m[1].replace(/\r\n/g, '\n')).digest('base64')}'`;
       assert.ok(csp.includes(h), `${p}: inline script not covered by a CSP hash`);
     }
   }

@@ -1,7 +1,7 @@
 // Public pages (module 3 views served from the database). Each test() starts its own app + DB.
 import { test } from 'node:test';
-import crypto from 'node:crypto';
 import { startTestApp, client, tokenOf, check } from './helpers.js';
+import { cspHash, inlineScripts } from '../src/lib/inline-scripts.js';
 
 const NBSP = '\u00A0';
 // Expedition slugs in the order a page links them (each card/row links its slug at least once).
@@ -33,7 +33,7 @@ test('Every public page renders from the database', async (t) => {
     slugsIn(r.body).join() === 'mustad-suitsetajad,kermadeci-suvik,frami-vain' &&
     slidesIn(r.body).join() === 'mustad-suitsetajad,kermadeci-suvik,hawaii-sugavrifid,porcupine-suvatasandik',
     `${slugsIn(r.body)} | ${slidesIn(r.body)}`);
-  await check(t, 'Home: built M3 CSS/JS linked, hero photo from /images', /\/assets\/main-[\w-]+\.css/.test(r.body) && /\/assets\/main-[\w-]+\.js/.test(r.body) && r.body.includes('/images/01-hero-station-16x9-1200.webp'));
+  await check(t, 'Home: built M3 CSS/JS linked, hero still and station photo from /images', /\/assets\/main-[\w-]+\.css/.test(r.body) && /\/assets\/main-[\w-]+\.js/.test(r.body) && r.body.includes('/images/12-hero-sub-1200.webp') && r.body.includes('/images/01-hero-station-16x9-1200.webp'));
   r = await c.req('/ekspeditsioonid/');
   // Default page size 4 (Jaskar, 2026-12-21): page 1 = the first 4 by start date, page 2 = the last 2.
   await check(t, 'List page 1: first 4 by start date, count "Leitud 6 ekspeditsiooni", pager present',
@@ -46,7 +46,7 @@ test('Every public page renders from the database', async (t) => {
   await check(t, 'List: images from the DB (seed WebPs, 800 + 1600)', r.body.includes('/images/expeditions/02-exp-vents-800.webp 800w, /images/expeditions/02-exp-vents-1600.webp 1600w'));
   r = await c.req('/ekspeditsioonid/mustad-suitsetajad/');
   await check(t, 'Detail: 3 carousel images, facts, "Vaata ka" = the next 3 by date',
-    (r.body.match(/data-carousel-slide/g) || []).length === 3 && r.body.includes('kuni 2&#x27;300') === false &&
+    (r.body.match(/<[a-z]+[^>]*\sdata-carousel-slide/g) || []).length === 3 && r.body.includes('kuni 2&#x27;300') === false &&
       r.body.includes(`kuni 2${NBSP}300&nbsp;m`) && slugsIn(r.body).join() === 'frami-vain,great-meteor,kermadeci-suvik',
     slugsIn(r.body).join());
   for (const p of ['/ekspeditsioonid/ei-ole-sellist/', '/ei-ole-sellist', '/ekspeditsioonid/mustad-suitsetajad/lisa/']) {
@@ -128,11 +128,39 @@ test('Injection-shaped URLs and the CSP', async (t) => {
     await check(t, `GET ${decodeURIComponent(p)} -> no error, no SQL text`, (r.status === 404 || r.status === 200) && !/SQLITE|syntax error|no such/i.test(r.body), `${r.status}`);
   }
   await check(t, 'expeditions table still has 6 rows', db.prepare('SELECT COUNT(*) AS n FROM expeditions').get().n === 6);
-  const res = await fetch(`${base}/`);
-  const csp = res.headers.get('content-security-policy') ?? '';
-  const html = await res.text();
-  const inline = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  const hash = crypto.createHash('sha256').update(inline).digest('base64');
-  await check(t, "CSP allows M3's one inline script by hash, no 'unsafe-inline' for scripts",
-    csp.includes(`'sha256-${hash}'`) && !/script-src[^;]*unsafe-inline/.test(csp), csp);
+  // How many inline head scripts each page has: the shared one, plus the depth pins and the photo transition where they are used.
+  const pages = { '/': 2, '/ekspeditsioonid/': 3, '/ekspeditsioonid/?q=arktika': 2, '/ekspeditsioonid/mustad-suitsetajad/': 3, '/kontakt/': 1, '/registreerimine/': 1, '/ei-ole-sellist': 1 };
+  for (const [p, count] of Object.entries(pages)) {
+    const res = await fetch(base + p);
+    const csp = res.headers.get('content-security-policy') ?? '';
+    const html = await res.text();
+    const scriptSrc = csp.split(';').find((d) => d.startsWith('script-src ')) ?? '';
+    const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1].replace(/\r\n/g, '\n'));
+    await check(t, `CSP: ${p} has ${count} inline scripts, each allowed by its hash, no 'unsafe-inline', no inline event attributes`,
+      inline.length === count && inline.every((s) => scriptSrc.includes(cspHash(s))) && !scriptSrc.includes('unsafe-inline') && !/<[^>]+\son\w+=/.test(html), `${inline.length} | ${scriptSrc}`);
+  }
+});
+
+test('Inline script hashes do not depend on the line ends of the checkout', async (t) => {
+  const lf = '{{!-- A note that names a <script>tag</script>. --}}\n<script>\n  a();\n  b();\n</script>\n<script type="module" src="/x.js"></script>\n';
+  const expected = ['\n  a();\n  b();\n'];
+  await check(t, 'LF: only the real inline script', JSON.stringify(inlineScripts(lf)) === JSON.stringify(expected), JSON.stringify(inlineScripts(lf)));
+  await check(t, 'CRLF: the same script text', JSON.stringify(inlineScripts(lf.replace(/\n/g, '\r\n'))) === JSON.stringify(expected));
+});
+
+test('Page scripts: M4 script only on the pages that need it, before the M3 script', async (t) => {
+  const { base } = await startTestApp(t);
+  const c = client(base);
+  for (const [p, needed] of [['/', false], ['/ekspeditsioonid/', true], ['/ekspeditsioonid/mustad-suitsetajad/', false], ['/kontakt/', true], ['/registreerimine/', true], ['/ei-ole-sellist', false]]) {
+    const { body } = await c.req(p);
+    const m4 = body.indexOf('src="/js/m4.js"');
+    await check(t, `${p}: ${needed ? 'm4.js before main-*.js' : 'no m4.js'}`, needed ? m4 > 0 && m4 < body.indexOf('src="/assets/main-') : m4 === -1);
+  }
+  const reg = (await c.req('/registreerimine/')).body;
+  await check(t, 'Forms carry data-m4-form, not data-form: without m4.js the M3 script cannot fake a success',
+    (reg.match(/<form[^>]*data-m4-form=/g) ?? []).length === 2 && !/<form[^>]*\sdata-form=/.test(reg));
+  const plain = (await c.req('/ekspeditsioonid/?lk=2')).body;
+  const filtered = (await c.req('/ekspeditsioonid/?jarjesta=sugavus')).body;
+  await check(t, 'List: the depth pins sink on a plain load, and stand still after a search, filter or sort',
+    plain.includes("classList.add('sink')") && !filtered.includes("classList.add('sink')"));
 });
