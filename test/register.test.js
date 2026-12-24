@@ -139,6 +139,42 @@ test('Registration: the same submission twice within 10 min books once', async (
     `${rows(db).length} rows, ${seats(db)} seats, ${outbox(outboxDir).length} mails`);
 });
 
+test('Registration: sent again with corrected details -> the same booking gets them, the centre is told', async (t) => {
+  const sent = [];
+  const { base, db } = await startTestApp(t, { mailer: { kind: 'test', to: MAIL_TO, send: async (m) => { sent.push(m); } } });
+  const { c, token } = await formPage(base);
+  const post = (over = {}) => c.req(URL, { method: 'POST', form: { ...VALID, ...over, _csrf: token } });
+  await post();
+  const [first] = rows(db);
+  // The price goes up in between: the booking keeps the price it was made with.
+  db.prepare("UPDATE expeditions SET price_eur = 9000 WHERE slug = 'kermadeci-suvik'").run();
+  await post({ telefon: '+372 5555 0002', kogemus: 'kogenud', markus: 'Vegan.' });
+  const [fixed] = rows(db);
+  await check(t, 'New phone, experience and notes are stored', fixed.phone === '+372 5555 0002' && fixed.experience === 'kogenud' && fixed.notes === 'Vegan.', JSON.stringify(fixed));
+  const rest = ({ phone, experience, notes, ...r }) => JSON.stringify(r);
+  await check(t, 'Everything else in the row is as before, one row, seats taken once', rest(fixed) === rest(first) && rows(db).length === 1 && seats(db) === 1, `${rows(db).length} rows, ${seats(db)} seats`);
+  const last = sent.at(-1);
+  await check(t, 'One more mail: the notice to the centre, same number, new details, booked price', sent.length === 3 && !last.to && last.text.startsWith('Uus registreerimine (nr 1).') &&
+    last.text.includes('Telefon: +372 5555 0002') && last.text.includes('Vegan.') && last.text.includes('Kokku: 16\u00A0800\u00A0€'), `${sent.length} mails; ${last.text}`);
+  await post({ email: 'MARI@example.com', telefon: '+372 5555 0002', kogemus: 'kogenud', markus: 'Vegan.' });
+  await check(t, 'The corrected one again, unchanged: no more mail', sent.length === 3 && rows(db).length === 1, `${sent.length} mails`);
+  await post({ telefon: '+372 5555 0002', kogemus: 'kogenud', markus: '' });
+  await check(t, 'Notes taken out again: empty in the row', rows(db)[0].notes === null, rows(db)[0].notes);
+});
+
+test('Registration: only the same person\'s booking of the last 10 minutes is corrected', async (t) => {
+  const { base, db } = await startTestApp(t);
+  const { c, token } = await formPage(base);
+  const post = (over = {}) => c.req(URL, { method: 'POST', form: { ...VALID, ekspeditsioon: 'porcupine-suvatasandik', osalejad: '1', ...over, _csrf: token } });
+  await post();
+  await post({ email: 'teine@example.com', markus: 'Teine inimene.' });
+  await post({ ekspeditsioon: 'great-meteor', markus: 'Teine reis.' });
+  await check(t, 'Another e-mail and another expedition are own bookings, the first keeps its notes', rows(db).map((r) => r.notes).join('|') === 'Taimetoitlane.|Teine inimene.|Teine reis.', rows(db).map((r) => r.notes).join('|'));
+  db.prepare("UPDATE registrations SET created_at = datetime('now', '-11 minutes') WHERE id = 1").run();
+  await post({ markus: 'Hiljem.' });
+  await check(t, 'After 10 minutes it is a new booking', rows(db).length === 4 && rows(db)[0].notes === 'Taimetoitlane.' && rows(db)[3].notes === 'Hiljem.', `${rows(db).length} rows`);
+});
+
 test('Registration: mail failure keeps the booking and says that the mail was not sent', async (t) => {
   const failing = { send: async () => { throw new Error('SMTP down (test)'); }, kind: 'test', to: MAIL_TO };
   const { base, db } = await startTestApp(t, { mailer: failing });

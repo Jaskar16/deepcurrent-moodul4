@@ -92,6 +92,17 @@ test('Donation: same donation twice within 10 min is recorded once; mail failure
   await check(t, 'Second POST -> 303, still 1 row and 1 mail', r.status === 303 && rows(db).length === 1 && outbox(outboxDir).length === 1, `${rows(db).length} rows`);
 });
 
+test('Donation: sent again with another message or name -> the same row gets them, no second mail', async (t) => {
+  const { base, db, outboxDir } = await startTestApp(t);
+  const { c, token } = await formPage(base);
+  await c.req(URL, { method: 'POST', form: { ...VALID, _csrf: token } });
+  const [first] = rows(db);
+  await c.req(URL, { method: 'POST', form: { ...VALID, nimi: 'Jaan Tamme', sonum: 'Palju edu!', _csrf: token } });
+  const [fixed] = rows(db);
+  await check(t, 'New name and message, the rest as before', JSON.stringify(fixed) === JSON.stringify({ ...first, name: 'Jaan Tamme', message: 'Palju edu!' }), JSON.stringify(fixed));
+  await check(t, 'One row, one mail', rows(db).length === 1 && outbox(outboxDir).length === 1, `${rows(db).length} rows, ${outbox(outboxDir).length} mails`);
+});
+
 test('Donation: mail failure -> row stays, success + "not sent" note', async (t) => {
   const failing = { send: async () => { throw new Error('SMTP down (test)'); }, kind: 'test', to: MAIL_TO };
   const { base, db } = await startTestApp(t, { mailer: failing });

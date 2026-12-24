@@ -12,7 +12,8 @@ import { formatNumber } from '../helpers.js';
 
 const NBSP = '\u00A0';
 const HONEYPOT = 'veebileht';
-// Duplicates: the same submission again within 10 minutes counts as the first one (no second booking or row).
+// Duplicates: the same submission again within 10 minutes counts as the first one (no second booking or row). What the
+// visitor corrected in it (phone, experience and notes; the donor's name and message) is written to the existing row.
 const summaryTitle = (n) => (n === 1 ? 'Vormis on 1 viga. Paranda see ja proovi uuesti.' : `Vormis on ${n} viga. Paranda need ja proovi uuesti.`);
 const str = (v) => (typeof v === 'string' ? v : '');
 const errorList = (errors, ids) => Object.entries(errors).map(([field, message]) => ({ id: ids[field] ?? 'sisu', message }));
@@ -59,8 +60,13 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
       VALUES (@expedition_id, @participants, @name, @email, @phone, @experience, @notes, 1, 1, @total_eur)
     `),
     recentReg: db.prepare(`
-      SELECT id FROM registrations
+      SELECT id, total_eur FROM registrations
       WHERE expedition_id = ? AND lower(email) = lower(?) AND participants = ? AND name = ? AND created_at >= datetime('now', '-10 minutes')
+    `),
+    // 0 rows changed = nothing was different
+    correctReg: db.prepare(`
+      UPDATE registrations SET phone = @phone, experience = @experience, notes = @notes
+      WHERE id = @id AND (phone IS NOT @phone OR experience IS NOT @experience OR notes IS NOT @notes)
     `),
   };
 
@@ -70,15 +76,19 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
     const exp = q.expedition.get(reg.ekspeditsioon);
     if (!exp) return { status: 422, errors: { ekspeditsioon: 'Vali ekspeditsioon.' } }; // unknown or unpublished
     const dup = q.recentReg.get(exp.id, reg.email, reg.osalejad, reg.nimi);
-    if (dup) return { exp, id: dup.id, duplicate: true };
+    if (dup) {
+      const { changes } = q.correctReg.run({ id: dup.id, phone: reg.telefon, experience: reg.kogemus, notes: reg.markus });
+      return { exp, id: dup.id, total: dup.total_eur, duplicate: true, corrected: changes === 1 };
+    }
     if (exp.seats_free === 0) return { status: 409, errors: { ekspeditsioon: FULL } };
     if (reg.osalejad > exp.seats_free) return { status: 409, errors: { osalejad: onlyFree(exp.seats_free) } };
     if (q.takeSeats.run({ id: exp.id, n: reg.osalejad }).changes !== 1) return { status: 409, errors: { ekspeditsioon: FULL } };
+    const total = exp.price_eur * reg.osalejad;
     const { lastInsertRowid } = q.insertReg.run({
       expedition_id: exp.id, participants: reg.osalejad, name: reg.nimi, email: reg.email, phone: reg.telefon,
-      experience: reg.kogemus, notes: reg.markus, total_eur: exp.price_eur * reg.osalejad,
+      experience: reg.kogemus, notes: reg.markus, total_eur: total,
     });
-    return { exp, id: Number(lastInsertRowid) };
+    return { exp, id: Number(lastInsertRowid), total };
   });
 
   const donQ = {
@@ -90,6 +100,7 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
       SELECT id FROM donations
       WHERE lower(email) = lower(?) AND amount_cents = ? AND frequency = ? AND created_at >= datetime('now', '-10 minutes')
     `),
+    correct: db.prepare('UPDATE donations SET name = @name, message = @message WHERE id = @id AND (name IS NOT @name OR message IS NOT @message)'),
   };
 
   const render = (res, status, locals = {}) =>
@@ -136,20 +147,34 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
     const { exp, id } = booked;
     const date = dateRange(exp.start_date, exp.end_date);
     const success = (mailed) => regSuccess({ nimi: reg.nimi, n: reg.osalejad, expedition: exp.name, date, email: reg.email, mailed });
-    if (booked.duplicate) return done(req, res, next, 'regResult', { success: success(false) }, 'ekspeditsioon'); // already booked, no mail now
-
-    const total = `${formatNumber(exp.price_eur * reg.osalejad)}${NBSP}€`;
     const lines = [
       `Ekspeditsioon: ${exp.name}`,
       `Kuupäev: ${date}`,
       `Osalejaid: ${reg.osalejad}`,
-      `Kokku: ${total}`,
+      `Kokku: ${formatNumber(booked.total)}${NBSP}€`,
       `Nimi: ${reg.nimi}`,
       `E-post: ${reg.email}`,
       ...(reg.telefon ? [`Telefon: ${reg.telefon}`] : []),
       `Kogemus: ${EXPERIENCE[reg.kogemus]}`,
       ...(reg.markus ? ['', 'Lisainfo:', reg.markus] : []),
     ];
+    const notifyCentre = async () => {
+      try {
+        await mailer.send({
+          replyTo: { name: reg.nimi, address: reg.email },
+          subject: `Uus registreerimine: ${exp.name} – ${reg.nimi}`,
+          text: [`Uus registreerimine (nr ${id}).`, '', ...lines].join('\n'),
+        });
+      } catch (err) {
+        console.error(`Registration mail ${id} to the centre not sent: ${err.message}`);
+      }
+    };
+    if (booked.duplicate) {
+      // Already booked. The centre gets its notice again, with the same number, only if something in it was corrected.
+      if (booked.corrected) await notifyCentre();
+      return done(req, res, next, 'regResult', { success: success(false) }, 'ekspeditsioon');
+    }
+
     // Two mails, sent separately: the participant hears only about their own, a failed notice to the centre is logged.
     let mailNote = null;
     try {
@@ -163,15 +188,7 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
       console.error(`Registration mail ${id} not sent: ${err.message}`);
       mailNote = MAIL_FAILED;
     }
-    try {
-      await mailer.send({
-        replyTo: { name: reg.nimi, address: reg.email },
-        subject: `Uus registreerimine: ${exp.name} – ${reg.nimi}`,
-        text: [`Uus registreerimine (nr ${id}).`, '', ...lines].join('\n'),
-      });
-    } catch (err) {
-      console.error(`Registration mail ${id} to the centre not sent: ${err.message}`);
-    }
+    await notifyCentre();
     done(req, res, next, 'regResult', { success: success(!mailNote), mailNote }, 'ekspeditsioon');
   });
 
@@ -184,8 +201,12 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
     if (errors) return render(res, 422, { don: { values: pickDon(body), errors, errorList: errorList(errors, DON_IDS), summaryTitle: summaryTitle(Object.keys(errors).length) } });
 
     const success = donSuccess(don.cents, don.frequency);
-    // The same donation again within 10 min (e.g. a resend) is recorded once.
-    if (donQ.recent.get(don.email, don.cents, don.frequency)) return done(req, res, next, 'donResult', { success }, 'annetus');
+    // The same donation again within 10 min (e.g. a resend) is recorded once, with the last name and message.
+    const recent = donQ.recent.get(don.email, don.cents, don.frequency);
+    if (recent) {
+      donQ.correct.run({ id: recent.id, name: don.nimi, message: don.sonum });
+      return done(req, res, next, 'donResult', { success }, 'annetus');
+    }
     const { lastInsertRowid: id } = donQ.insert.run({ amount_cents: don.cents, frequency: don.frequency, name: don.nimi, email: don.email, message: don.sonum });
 
     let mailNote = null;
