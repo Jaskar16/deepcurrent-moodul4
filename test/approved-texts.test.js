@@ -1,4 +1,5 @@
-// Migration 012: a database seeded with the old wording gets the approved texts, and nothing the admin changed is touched.
+// Migration 012: a database seeded with the old wording gets the approved texts. In a description the admin edited only
+// the old phrase changes; coordinates and alt texts the admin changed stay.
 import { test } from 'node:test';
 import fs from 'node:fs';
 import { startTestApp, check } from './helpers.js';
@@ -39,7 +40,10 @@ test('Migration 012: seats and texts the admin changed stay', async (t) => {
   makeOld(db);
   db.exec(`UPDATE expeditions SET coordinates = '50°00′ N, 17°00′ W', seats_free = 1 WHERE slug = 'porcupine-suvatasandik';
     UPDATE expedition_images SET alt = 'Admini enda kirjeldus pildile.' WHERE file = '11-exp-abyss'`);
+  db.prepare("UPDATE expeditions SET description = 'Admini algus. Jää all on jää alust elu. Admini lõpp.' WHERE slug = 'frami-vain'").run();
   migrate(db);
+  const own012 = exp(db, 'frami-vain').description;
+  await check(t, 'Edited description: only the old phrase is swapped', own012 === 'Admini algus. Jää all on jääalust elu. Admini lõpp.', own012);
   const p = exp(db, 'porcupine-suvatasandik');
   await check(t, 'Coordinates and free seats unchanged', p.coordinates === '50°00′ N, 17°00′ W' && p.seats_free === 1, `${p.coordinates} ${p.seats_free}`);
   const own = db.prepare("SELECT DISTINCT alt FROM expedition_images WHERE file = '11-exp-abyss'").all();

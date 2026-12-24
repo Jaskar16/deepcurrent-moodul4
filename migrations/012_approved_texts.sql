@@ -1,5 +1,6 @@
--- Approved wording (2026-12-23) for databases seeded before it. Changes only texts that are still the old seed
--- texts, so what the admin has edited stays, and so do seats, prices and dates. On a new database it finds nothing.
+-- Approved wording (2026-12-23) for databases seeded before it. In the two descriptions it swaps only the old phrase
+-- for the approved one, also when the admin has edited the rest of the text. The coordinates and the alt texts change
+-- only if they are still exactly the old seed text. Seats, prices and dates stay. On a new database it finds nothing.
 UPDATE expeditions SET description = replace(description, 'pikim ja nõudlikum ekspeditsioon', 'pikim ja kõige nõudlikum ekspeditsioon')
   WHERE slug = 'kermadeci-suvik';
 UPDATE expeditions SET description = replace(description, 'jää alust elu', 'jääalust elu')
