@@ -51,8 +51,8 @@ export function expeditionRoutes(db, { images } = {}) {
   const remove = db.prepare('DELETE FROM expeditions WHERE id = ?');
 
   const formLocals = { categories: CATEGORIES, difficulties: DIFFICULTIES };
-  // New wording (not yet approved by the owner): shown when seats changed between opening and saving the form.
-  const SEATS_CHANGED = 'Kohtade arv muutus vahepeal (keegi registreerus). Laadi leht uuesti ja kontrolli.';
+  // Shown when seats changed between opening and saving the form.
+  const SEATS_CHANGED = 'Muudatusi ei salvestatud, sest vabade kohtade arv muutus vahepeal. Kontrolli välja „Vabu kohti“ ja salvesta uuesti.';
 
   // Loads the expedition named in :id or answers 404.
   router.param('id', (req, res, next, id) => {
@@ -180,7 +180,7 @@ export function expeditionRoutes(db, { images } = {}) {
     const files = images?.filesOf(req.expedition.id) ?? [];
     remove.run(req.expedition.id); // image rows go with it (ON DELETE CASCADE)
     await images?.removeFiles(files);
-    req.session.flash = `„${req.expedition.name}” on kustutatud.`;
+    req.session.flash = `„${req.expedition.name}“ on kustutatud.`;
     res.redirect(303, '/admin');
   });
 

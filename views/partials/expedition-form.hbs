@@ -47,7 +47,7 @@
     <div class="grid">
       <div>{{> field name="start_date" label="Alguskuupäev" type="date" required=true}}</div>
       <div>{{> field name="end_date" label="Lõppkuupäev" type="date" required=true}}</div>
-      <div>{{> field name="duration_days" label="Kestus (päeva)" hint="koos alguse ja lõpu päevaga" type="number" min=1 inputmode="numeric" required=true}}</div>
+      <div>{{> field name="duration_days" label="Kestus päevades" hint="algus- ja lõpupäev kaasa arvatud" type="number" min=1 inputmode="numeric" required=true}}</div>
     </div>
   </fieldset>
 
@@ -71,8 +71,8 @@
   <fieldset>
     <legend><strong>Nähtavus</strong></legend>
     <label><input type="checkbox" name="published"{{#if values.published}} checked{{/if}}> Avaldatud (näha avalikul lehel)</label>
-    <label><input type="checkbox" name="featured"{{#if values.featured}} checked{{/if}}> Avalehel „Uusimad ekspeditsioonid”</label>
-    <label><input type="checkbox" name="popular"{{#if values.popular}} checked{{/if}}> Avalehe slaideris „Populaarsed”</label>
+    <label><input type="checkbox" name="featured"{{#if values.featured}} checked{{/if}}> Avalehel „Uusimad ekspeditsioonid“</label>
+    <label><input type="checkbox" name="popular"{{#if values.popular}} checked{{/if}}> Avalehe slaideris „Populaarsed“</label>
   </fieldset>
 
   <button type="submit">{{submitLabel}}</button>

@@ -42,8 +42,8 @@ const text = (label, min, max) =>
     .string({ error: `Kirjuta ${label}.` })
     .trim()
     .min(1, `Kirjuta ${label}.`)
-    .min(min, `${capital(label)} peab olema vähemalt ${min} tähemärki.`)
-    .max(max, `${capital(label)} võib olla kuni ${max} tähemärki.`);
+    .min(min, `${capital(label)} peab olema vähemalt ${formatNumber(min)} märki pikk.`)
+    .max(max, `${capital(label)} võib olla kuni ${formatNumber(max)} märki.`);
 
 // The expedition name goes into the registration mail's subject: one line only. CR, LF and the
 // Unicode line/paragraph separators (U+2028, U+2029, U+0085) are refused, same message as the visitor name.
@@ -75,11 +75,11 @@ const isoDate = (label) =>
 // Unchecked checkboxes are not sent at all, so "missing" = 0.
 const checkbox = z.preprocess((v) => (v === 'on' || v === '1' ? 1 : 0), z.number());
 
-const optional = (max, label) =>
+const optional = (max, message) =>
   z
     .string()
     .trim()
-    .max(max, `${capital(label)} võib olla kuni ${max} tähemärki.`)
+    .max(max, message)
     .optional()
     .transform((v) => (v ? v : null));
 
@@ -96,7 +96,7 @@ const expeditionFields = z.object({
   description: text('kirjeldus', 50, 5000),
   location: text('asukoht', 3, 160),
   region: text('ookean või meri', 3, 80),
-  coordinates: optional(80, 'koordinaadid'),
+  coordinates: optional(80, 'Koordinaadid võivad olla kuni 80 märki.'),
   depth_m: int('sügavus', 0, 11000),
   duration_days: int('kestus', 1, 365),
   price_eur: int('hind', 0, 1000000),
@@ -127,7 +127,7 @@ function crossFieldErrors(body) {
     } else {
       const days = Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1;
       const duration = whole(body.duration_days);
-      if (duration !== null && duration !== days) out.duration_days = `Kestus peab vastama kuupäevadele: ${days} päeva.`;
+      if (duration !== null && duration !== days) out.duration_days = `Kestus peab vastama kuupäevadele (päevi: ${days}).`;
     }
   }
   const total = whole(body.seats_total);
