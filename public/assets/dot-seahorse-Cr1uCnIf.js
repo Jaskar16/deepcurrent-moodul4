@@ -1,4 +1,4 @@
-import{A as e,C as t,D as n,E as r,O as i,S as a,T as ee,_ as te,a as o,b as s,c as ne,g as re,i as c,j as l,k as ie,l as u,n as ae,o as oe,r as d,s as se,t as f,u as p,w as ce,x as le}from"./dots-gl-BNaEg41v.js";import{n as m,t as h}from"./main-CRiJ_Iq3.js";var ue={phone:3e3,wide:6e3},de={w:.8,h:1.12},et=2.2,g=16,tt=`
+import{A as e,C as t,D as n,E as r,O as i,S as a,T as ee,_ as te,a as o,b as s,c as ne,g as re,i as c,j as l,k as ie,l as u,n as ae,o as oe,r as d,s as se,t as f,u as p,w as ce,x as le}from"./dots-gl-BNaEg41v.js";import{n as m,t as h}from"./main-DytWv_b6.js";var ue={phone:3e3,wide:6e3},de={w:.8,h:1.12},et=2.2,g=16,tt=`
   attribute vec4 aC; attribute float aS; attribute vec3 aRnd;
   uniform vec2 uView; uniform vec3 uSea; // centre x, y, height (px)
   uniform mat3 uRot; uniform float uTime; uniform float uDpr; uniform float uDot; uniform float uApart; uniform float uFade; uniform float uBody;
