@@ -53,12 +53,12 @@ test('Contact: invalid input -> 422 with copy-et.md messages, values kept, nothi
   let r = await c.req('/kontakt/', { method: 'POST', form: { _csrf: token } });
   await check(t, 'Empty form -> 422 with "Vormis on 5 viga" and all five field messages',
     r.status === 422 && r.body.includes('Vormis on 5 viga. Paranda need ja proovi uuesti.') &&
-      ['Kirjuta oma nimi.', 'Kirjuta oma e-posti aadress.', 'Vali sõnumi teema.', 'Kirjuta oma sõnum.', 'Sõnumi saatmiseks märgi nõusoleku kast.'].every((m) => r.body.includes(m)),
+      ['Kirjuta oma nimi.', 'Kirjuta oma e-posti aadress.', 'Vali sõnumi teema.', 'Kirjuta oma sõnum.', 'Sõnumi saatmiseks pead andma nõusoleku.'].every((m) => r.body.includes(m)),
     `${r.status}`);
   await check(t, 'Summary links point at the fields', r.body.includes('<a href="#k-nimi">Kirjuta oma nimi.</a>') && r.body.includes('<a href="#k-nousolek">'));
   r = await c.req('/kontakt/', { method: 'POST', form: { ...VALID, email: 'mari@', teema: 'meedia', sonum: 'Lühike', _csrf: token } });
   await check(t, 'Bad e-mail + short message -> "Vormis on 2 viga" with both messages', r.status === 422 &&
-    r.body.includes('Vormis on 2 viga.') && r.body.includes('Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.') && r.body.includes('Sõnum peab olema vähemalt 10 märki pikk.'), `${r.status}`);
+    r.body.includes('Vormis on 2 viga.') && r.body.includes('Kontrolli e-posti aadressi. Õige kuju on näiteks nimi@domeen.ee.') && r.body.includes('Sõnum peab olema vähemalt 10 märki pikk.'), `${r.status}`);
   await check(t, 'Typed values come back: name, e-mail, topic, message, consent',
     r.body.includes('value="Mari Maasikas"') && r.body.includes('value="mari@"') && /value="meedia" checked/.test(r.body) &&
       r.body.includes('>Lühike</textarea>') && /name="nousolek" type="checkbox" value="jah"[^>]* checked/.test(r.body));
@@ -70,7 +70,7 @@ test('Contact: invalid input -> 422 with copy-et.md messages, values kept, nothi
   r = await c.req('/kontakt/', { method: 'POST', form: { ...VALID, email: `${'a'.repeat(250)}@example.com`, _csrf: token } });
   await check(t, 'E-mail over 254 characters -> 422', r.status === 422, `${r.status}`);
   r = await c.req('/kontakt/', { method: 'POST', form: { ...VALID, nousolek: '', _csrf: token } });
-  await check(t, 'No consent -> 422 with the consent message', r.status === 422 && r.body.includes('Sõnumi saatmiseks märgi nõusoleku kast.'), `${r.status}`);
+  await check(t, 'No consent -> 422 with the consent message', r.status === 422 && r.body.includes('Sõnumi saatmiseks pead andma nõusoleku.'), `${r.status}`);
   r = await c.req('/kontakt/', { method: 'POST', form: { ...VALID, teema: 'muu', _csrf: token } });
   await check(t, 'Unknown topic -> 422 "Vali sõnumi teema."', r.status === 422 && r.body.includes('Vali sõnumi teema.'), `${r.status}`);
   await check(t, 'No row and no outbox file after the rejected submissions', rows(db).length === 0 && outbox(outboxDir).length === 0,

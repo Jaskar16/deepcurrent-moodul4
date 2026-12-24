@@ -63,7 +63,7 @@ test('Registration: invalid input -> 422 with copy-et.md messages, values kept, 
   const { c, token } = await formPage(base);
   let r = await c.req(URL, { method: 'POST', form: { _csrf: token } });
   const msgs = ['Vali ekspeditsioon.', 'Osalejate arv peab olema 1 kuni 4.', 'Kirjuta oma ees- ja perekonnanimi.', 'Kirjuta oma e-posti aadress.',
-    'Vali oma kogemuse tase.', 'Ekspeditsioonidel saavad osaleda vähemalt 18-aastased.', 'Registreerumiseks märgi nõusoleku kast.'];
+    'Vali oma kogemuse tase.', 'Ekspeditsioonidel saavad osaleda vähemalt 18-aastased.', 'Registreerumiseks pead andma nõusoleku.'];
   await check(t, 'Empty form -> 422 "Vormis on 7 viga" and all seven messages', r.status === 422 && r.body.includes('Vormis on 7 viga.') && msgs.every((m) => r.body.includes(m)), `${r.status}`);
   await check(t, 'Summary links point at the fields', r.body.includes('<a href="#r-ekspeditsioon">Vali ekspeditsioon.</a>') && r.body.includes('<a href="#r-kogemus">'));
   r = await c.req(URL, { method: 'POST', form: { ...VALID, osalejad: '5', telefon: '5555', email: 'mari@', _csrf: token } });

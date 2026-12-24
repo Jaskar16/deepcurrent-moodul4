@@ -8,7 +8,7 @@ export const loginSchema = z.object({
     .trim()
     .min(1, 'Kirjuta e-posti aadress.')
     .max(254, 'E-posti aadress on liiga pikk.')
-    .pipe(z.email('Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')),
+    .pipe(z.email('Kontrolli e-posti aadressi. Õige kuju on näiteks nimi@domeen.ee.')),
   password: z
     .string({ error: 'Kirjuta parool.' })
     .min(1, 'Kirjuta parool.')
@@ -173,8 +173,8 @@ const contactFields = z.object({
     z
       .string()
       .min(1, 'Kirjuta oma e-posti aadress.')
-      .max(254, 'Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')
-      .regex(CONTACT_EMAIL, 'Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')
+      .max(254, 'Kontrolli e-posti aadressi. Õige kuju on näiteks nimi@domeen.ee.')
+      .regex(CONTACT_EMAIL, 'Kontrolli e-posti aadressi. Õige kuju on näiteks nimi@domeen.ee.')
   ),
   teema: z.preprocess((v) => str(v), z.enum(Object.keys(CONTACT_TOPICS), { error: 'Vali sõnumi teema.' })),
   ekspeditsioon: z.preprocess((v) => str(v).trim(), z.string().max(120, 'Vali ekspeditsioon loetelust.')),
@@ -187,7 +187,7 @@ const contactFields = z.object({
       .min(10, 'Sõnum peab olema vähemalt 10 märki pikk.')
       .max(2000, 'Sõnum võib olla kuni 2 000 märki.')
   ),
-  nousolek: z.literal('jah', { error: 'Sõnumi saatmiseks märgi nõusoleku kast.' }),
+  nousolek: z.literal('jah', { error: 'Sõnumi saatmiseks pead andma nõusoleku.' }),
 });
 
 // Returns { data } or { errors: { field: message } } with the fields in page order.
@@ -210,8 +210,8 @@ const emailField = z.preprocess(
   z
     .string()
     .min(1, 'Kirjuta oma e-posti aadress.')
-    .max(254, 'Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')
-    .regex(CONTACT_EMAIL, 'Kontrolli e-posti aadressi, näiteks nimi@domeen.ee.')
+    .max(254, 'Kontrolli e-posti aadressi. Õige kuju on näiteks nimi@domeen.ee.')
+    .regex(CONTACT_EMAIL, 'Kontrolli e-posti aadressi. Õige kuju on näiteks nimi@domeen.ee.')
 );
 const longText = (max, message) => z.preprocess((v) => str(v).replace(/\r\n?/g, '\n').trim(), z.string().max(max, message));
 
@@ -241,7 +241,7 @@ const registrationFields = z.object({
   kogemus: z.preprocess((v) => str(v), z.enum(Object.keys(EXPERIENCE), { error: 'Vali oma kogemuse tase.' })),
   markus: longText(2000, 'Lisainfo võib olla kuni 2 000 märki.').transform((s) => s || null),
   vanus: z.literal('jah', { error: 'Ekspeditsioonidel saavad osaleda vähemalt 18-aastased.' }),
-  nousolek: z.literal('jah', { error: 'Registreerumiseks märgi nõusoleku kast.' }),
+  nousolek: z.literal('jah', { error: 'Registreerumiseks pead andma nõusoleku.' }),
 });
 
 export function validateRegistration(body = {}) {
@@ -278,7 +278,7 @@ const donationFields = z.object({
   ),
   email: emailField,
   sonum: longText(2000, 'Sõnum võib olla kuni 2 000 märki.').transform((s) => s || null),
-  nousolek: z.literal('jah', { error: 'Annetamiseks märgi nõusoleku kast.' }),
+  nousolek: z.literal('jah', { error: 'Annetamiseks pead andma nõusoleku.' }),
 });
 
 export function validateDonation(body = {}) {

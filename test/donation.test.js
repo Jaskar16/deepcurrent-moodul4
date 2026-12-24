@@ -51,7 +51,7 @@ test('Donation: invalid input -> 422 with copy-et.md messages, values kept, noth
   const { c, token } = await formPage(base);
   let r = await c.req(URL, { method: 'POST', form: { _csrf: token } });
   await check(t, 'Empty -> 422 "Vormis on 4 viga" with the 4 messages', r.status === 422 && r.body.includes('Vormis on 4 viga.') &&
-    ['Vali summa või kirjuta oma summa.', 'Vali, kas annetus on ühekordne või igakuine.', 'Kirjuta oma e-posti aadress.', 'Annetamiseks märgi nõusoleku kast.'].every((m) => r.body.includes(m)), `${r.status}`);
+    ['Vali summa või kirjuta oma summa.', 'Vali, kas annetus on ühekordne või igakuine.', 'Kirjuta oma e-posti aadress.', 'Annetamiseks pead andma nõusoleku.'].every((m) => r.body.includes(m)), `${r.status}`);
   const cases = [
     ['own amount 4,99', { summa: 'muu', muu_summa: '4,99' }, 'Väikseim annetus on 5 €.'],
     ['own amount 10 000,01', { summa: 'muu', muu_summa: '10000,01' }, 'Suurim annetus selles vormis on 10 000 €. Suurema toetuse jaoks kirjuta meile.'],
@@ -61,7 +61,7 @@ test('Donation: invalid input -> 422 with copy-et.md messages, values kept, noth
     ['frequency "yearly"', { sagedus: 'iga-aastane' }, 'Vali, kas annetus on ühekordne või igakuine.'],
     ['name 101', { nimi: 'x'.repeat(101) }, 'Nimi võib olla kuni 100 märki.'],
     ['message 2001', { sonum: 'y'.repeat(2001) }, 'Sõnum võib olla kuni 2 000 märki.'],
-    ['no consent', { nousolek: '' }, 'Annetamiseks märgi nõusoleku kast.'],
+    ['no consent', { nousolek: '' }, 'Annetamiseks pead andma nõusoleku.'],
   ];
   for (const [label, form, msg] of cases) {
     r = await c.req(URL, { method: 'POST', form: { ...VALID, ...form, _csrf: token } });
