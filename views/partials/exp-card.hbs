@@ -7,8 +7,8 @@
     <p class="exp-card__cat">{{kategooria}}</p>
     <h3 class="exp-card__title"><a href="/ekspeditsioonid/{{slug}}/">{{nimi}}</a></h3>
     <p class="exp-card__text">{{luhikirjeldus}}</p>
-    <div class="exp-card__depth">
-      <p class="exp-card__depth-value"><span class="num">{{depthText}}</span>&nbsp;m <span class="exp-card__zone">{{zoneName}}</span></p>
+    <div class="exp-card__depth" data-sink="{{sugavus_m}}">
+      <p class="exp-card__depth-value"><span class="num" data-sink-num>{{depthText}}</span>&nbsp;m <span class="exp-card__zone">{{zoneName}}</span></p>
       {{> depth-scale }}
     </div>
     <dl class="facts">

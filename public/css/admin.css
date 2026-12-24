@@ -3,6 +3,10 @@
    Safari's Adaptive Dark Mode (WebKit blog 18541). Same value as the color-scheme meta in admin.hbs. */
 :root,
 :root[data-theme] { color-scheme: light only; } /* [data-theme]: beats Pico's own :root:not([data-theme=dark]) { color-scheme: light } */
+/* Focus ring: the same navy ring as on the public pages' light surfaces. Pico's own is a pale glow (under 3:1 on white).
+   As in module 3 the surface sets --focus, never the button: a dark surface added here must set its own (amber #FFC15C). */
+:root { --focus: #0A2236; }
+body :is(a, button, input, select, textarea, summary, [role='button'], [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: none; }
 .field-error { display: block; margin-top: -0.5rem; margin-bottom: 1rem; color: var(--pico-del-color); font-weight: 600; }
 .form-alert { padding: 0.75rem 1rem; border-left: 4px solid var(--pico-del-color); background: var(--pico-card-background-color); margin-bottom: 1.5rem; }
 .form-ok { padding: 0.75rem 1rem; border-left: 4px solid var(--pico-ins-color); background: var(--pico-card-background-color); }

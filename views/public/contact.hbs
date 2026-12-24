@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kontakt – DeepCurrent</title>
-  <meta name="description" content="Küsi ekspeditsioonide, osalemise või annetamise kohta. Vastame tööpäevadel kahe päeva jooksul.">
-{{> head-assets }}
+  <meta name="description" content="Küsi ekspeditsioonide, osalemise või annetamise kohta. Vastame kahe tööpäeva jooksul.">
+{{> head-assets m4=true }}
 </head>
 <body class="page-light">
   {{> header light=true }}
@@ -19,16 +19,17 @@
         </ol>
       </nav>
       <h1 class="page-title">Kirjuta meile</h1>
-      <p class="page-lead">Kas sul on küsimus mõne ekspeditsiooni, osalemise või annetamise kohta? Kirjuta ja vastame tööpäevadel kahe päeva jooksul.</p>
+      <p class="page-lead">Kas sul on küsimus mõne ekspeditsiooni, osalemise või annetamise kohta? Kirjuta ja vastame kahe tööpäeva jooksul.</p>
     </div>
 
     <div class="wrap form-layout">
       {{!-- M4: copied from moodul3/kontakt/index.html. The form posts to POST /kontakt/ with a CSRF token.
-           M3's forms.js validates first; public/js/m4.js then submits for real (no fake success).
+           data-m4-form: public/js/m4.js hands the form to M3's forms.js (which validates) and then submits it for
+           real. If m4.js does not load, forms.js never sees the form and the browser submits it on its own.
            The server checks everything again (src/validation.js) and re-renders this page with the
            messages and the typed values (422), or redirects back here with the result (src/routes/contact.js). --}}
       <div class="form-block" data-form-block>
-        <form class="form" id="kontaktivorm" action="/kontakt/" method="post" data-form="contact"{{#if success}} hidden{{/if}}>
+        <form class="form" id="kontaktivorm" action="/kontakt/" method="post" data-m4-form="contact"{{#if success}} hidden{{/if}}>
           <input type="hidden" name="_csrf" value="{{csrfToken}}">
           {{#if errorList}}
           <div class="form-summary" data-form-summary tabindex="-1" role="alert">

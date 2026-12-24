@@ -1,21 +1,33 @@
 // Module 4 additions to module 3's front-end script (public/assets/main-*.js, copied unchanged).
 // M3's forms.js validates the forms and then only pretends to send them (a "Saadan..." pause and a
 // success message, nothing is sent). In M4 a form that passes M3's checks is really POSTed to the server.
-//
-// How: forms.js handles "submit" on the form and always calls preventDefault(). This listener sits on
-// the document, so it runs after it (the event bubbles up). If M3 found no errors (its error summary
-// stays hidden), the form is submitted for real with form.submit(), and M3's pending fake-success step
-// is switched off on this form so it can never show a success that did not happen.
+
+// This file runs before M3's script (views/partials/head-assets.hbs) and hands the forms over to it: forms.js looks for
+// data-form, the page has data-m4-form. If this file does not load, forms.js finds no form and the browser submits it
+// on its own, so nobody sees a thank-you for a form that was never sent.
+document.querySelectorAll('form[data-m4-form]').forEach((form) => { form.dataset.form = form.dataset.m4Form; });
+
+// forms.js handles "submit" on the form and always calls preventDefault(). This listener sits on the document, so it runs
+// after it (the event bubbles up). If M3 found no errors (its error summary stays hidden), the form is submitted for real
+// with form.submit(), and M3's pending fake-success step is switched off on this form.
+// forms.js gives the button back after 400 ms, before a slow server has answered, so a second press within RESEND_MS is
+// ignored. A page the browser kept for Back starts afresh.
+const RESEND_MS = 10_000;
+let sentAt = -Infinity;
+addEventListener('pageshow', (e) => { if (e.persisted) sentAt = -Infinity; });
 document.addEventListener('submit', (e) => {
   const form = e.target;
-  if (!(form instanceof HTMLFormElement) || !form.matches('form[data-form][method="post"]')) return;
+  if (!(form instanceof HTMLFormElement) || !form.matches('form[data-m4-form][method="post"]')) return;
   if (!e.defaultPrevented) return; // M3's script did not run: the browser submits normally
   const summary = form.querySelector('[data-form-summary]');
   if (summary && !summary.hidden) return; // M3 found errors and shows them
   const success = form.closest('[data-form-block]')?.querySelector('[data-form-success]');
-  // M3's timer would hide the form and show the success block 400 ms later: make both no-ops.
+  // M3's timer would hide the form and show the success block 400 ms later: make both no-ops. The sonar ring (ring.js)
+  // skips a hidden block, so it plays only on the page the server sends back after a success.
   Object.defineProperty(form, 'hidden', { configurable: true, get: () => false, set: () => {} });
   if (success) Object.defineProperty(success, 'hidden', { configurable: true, get: () => true, set: () => {} });
+  if (performance.now() - sentAt < RESEND_MS) return;
+  sentAt = performance.now();
   form.submit();
 });
 
@@ -44,6 +56,12 @@ document.addEventListener('submit', (e) => {
 
   form.addEventListener('change', (e) => { if (e.target.name !== 'q') go(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); go(); });
+
+  // Back and Forward: the browser puts the last choices back into the fields, but the list is the one of this address.
+  // reset() returns every field to what the server wrote for it.
+  addEventListener('pageshow', (e) => {
+    if (e.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') form.reset();
+  });
 
   // Phones: the three filters fold behind "Filtrid", as in M3.
   if (toggle && panel) {
