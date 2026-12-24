@@ -138,34 +138,39 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
     const success = (mailed) => regSuccess({ nimi: reg.nimi, n: reg.osalejad, expedition: exp.name, date, email: reg.email, mailed });
     if (booked.duplicate) return done(req, res, next, 'regResult', { success: success(true) }, 'ekspeditsioon'); // already booked and mailed
 
+    const total = `${formatNumber(exp.price_eur * reg.osalejad)}${NBSP}€`;
+    const lines = [
+      `Ekspeditsioon: ${exp.name}`,
+      `Kuupäev: ${date}`,
+      `Osalejaid: ${reg.osalejad}`,
+      `Kokku: ${total}`,
+      `Nimi: ${reg.nimi}`,
+      `E-post: ${reg.email}`,
+      ...(reg.telefon ? [`Telefon: ${reg.telefon}`] : []),
+      `Kogemus: ${EXPERIENCE[reg.kogemus]}`,
+      ...(reg.markus ? ['', 'Lisainfo:', reg.markus] : []),
+    ];
+    // Two mails, sent separately: the participant hears only about their own, a failed notice to the centre is logged.
     let mailNote = null;
     try {
-      const total = `${formatNumber(exp.price_eur * reg.osalejad)}${NBSP}€`;
-      const lines = [
-        `Ekspeditsioon: ${exp.name}`,
-        `Kuupäev: ${date}`,
-        `Osalejaid: ${reg.osalejad}`,
-        `Kokku: ${total}`,
-        `Nimi: ${reg.nimi}`,
-        `E-post: ${reg.email}`,
-        ...(reg.telefon ? [`Telefon: ${reg.telefon}`] : []),
-        `Kogemus: ${EXPERIENCE[reg.kogemus]}`,
-        ...(reg.markus ? ['', 'Lisainfo:', reg.markus] : []),
-      ];
       await mailer.send({
         to: { name: reg.nimi, address: reg.email },
         subject: `Registreerimine: ${exp.name}`,
         text: [`Tere, ${reg.nimi}`, '', `Registreerimine on vastu võetud (nr ${id}).`, '', ...lines, '',
           'See on õppetöö jaoks tehtud leht: sind ei ole päriselt ekspeditsioonile registreeritud ja arvet ei tule.'].join('\n'),
       });
+    } catch (err) {
+      console.error(`Registration mail ${id} not sent: ${err.message}`);
+      mailNote = MAIL_FAILED;
+    }
+    try {
       await mailer.send({
         replyTo: { name: reg.nimi, address: reg.email },
         subject: `Uus registreerimine: ${exp.name} – ${reg.nimi}`,
         text: [`Uus registreerimine (nr ${id}).`, '', ...lines].join('\n'),
       });
     } catch (err) {
-      console.error(`Registration mail ${id} not sent: ${err.message}`);
-      mailNote = MAIL_FAILED;
+      console.error(`Registration mail ${id} to the centre not sent: ${err.message}`);
     }
     done(req, res, next, 'regResult', { success: success(!mailNote), mailNote }, 'ekspeditsioon');
   });

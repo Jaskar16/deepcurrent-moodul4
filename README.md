@@ -159,7 +159,7 @@ Both forms are on `/registreerimine/` and follow the contact form's order: CSRF 
 **Registration** (`POST /registreerimine/ekspeditsioon`, `src/routes/register.js`):
 - Fields: expedition, participants 1–4, name (1–100, one line), e-mail, phone (optional, `+372 000 0001` form), experience (one of three), notes (max 2 000), 18+ and consent ticked.
 - **The price and the free seats come from the database, never from the form.** One transaction reads the expedition by slug (published only: an unpublished or unknown one → "Vali ekspeditsioon."), refuses a sold-out one (409, copy-et.md "Sellele ekspeditsioonile enam vabu kohti pole…") or more participants than free seats (409 "Sellel ekspeditsioonil on vabu kohti ainult N."), takes the seats with `UPDATE … SET seats_free = seats_free - n WHERE … AND seats_free >= n` and stores the row with `total_eur` = participants × the database price (migration 009). Two requests for the last seat: exactly one is booked (tested).
-- Mails: a confirmation to the participant and a notice to `MAIL_TO` (Reply-To = participant).
+- Mails: a confirmation to the participant and a notice to `MAIL_TO` (Reply-To = participant), sent separately. If only the notice fails, the participant sees the normal success text and the server log names the row.
 - The same registration (expedition, e-mail, name, participants) again within 10 minutes is not booked again; the success text shows.
 
 **Donation** (`POST /registreerimine/annetus`):
