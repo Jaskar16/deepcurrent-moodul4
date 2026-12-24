@@ -1,5 +1,5 @@
 DeepCurrent back-end (moodul 4): Git repository
 
-[[TODO: GitHub URL after Jaskar's yes to create the repo]]
+https://github.com/Jaskar16/deepcurrent-moodul4
 
-Until then the full history is in this folder: git log --graph --oneline --all
+The same history from the command line: git log --graph --oneline --all
