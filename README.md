@@ -36,7 +36,7 @@ If `npm ci` stops with a `node-gyp` / Visual Studio error, your npm is older tha
 
 From the hand-in zip alone, without module 2 next to it, `npm run seed` says "Already there: 16": the zip brings the 16 seed pictures in `public/images/expeditions/`.
 
-**Updating an existing database:** `npm run migrate` is enough. Migration 012 also brings in the approved expedition texts; `npm run seed` doesn't, because it leaves the expeditions that are already there as they are.
+**Updating an existing database:** `npm run migrate` is enough. Migration 012 also brings in the approved expedition texts: it swaps one phrase in the descriptions of Kermadec and Fram Strait (also in a description the admin has edited; the rest of it stays), and Porcupine's coordinates and three alt texts if they are still the old seed text. `npm run seed` doesn't bring them, because it leaves the expeditions that are already there as they are.
 
 Without a `SESSION_SECRET` the server refuses to start and says which line of `.env` is missing.
 
