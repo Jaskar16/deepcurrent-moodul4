@@ -66,7 +66,7 @@ test('create: invalid form and missing CSRF token add nothing', async (t) => {
   });
   await check(t, 'Create invalid -> 422 + no new row', r.status === 422 && s.count() === n, `${r.status}, rows ${n}->${s.count()}`);
   await check(t, '...Estonian messages next to the fields',
-    r.body.includes('Nimi peab olema vähemalt 3 tähemärki.') && r.body.includes('Sügavus peab olema täisarv.') &&
+    r.body.includes('Nimi peab olema vähemalt 3 märki pikk.') && r.body.includes('Sügavus peab olema täisarv.') &&
     r.body.includes('Lõppkuupäev ei saa olla enne alguskuupäeva.') && r.body.includes('Vabu kohti ei saa olla rohkem kui kohti kokku.') &&
     r.body.includes('Vali kategooria.') && r.body.includes('id="f-name-error"'),
     'field messages and the cross-field ones (dates, seats) in the same round');
@@ -157,7 +157,7 @@ test('edit: a stale form can not undo a booking (409, nothing saved); a fresh fo
   r = await s.c.req(`/admin/expeditions/${exp.id}`, { method: 'POST', form });
   let row = s.byId(exp.id);
   await check(t, 'Saving the stale form -> 409 with the Estonian message', r.status === 409 &&
-    r.body.includes('Kohtade arv muutus vahepeal (keegi registreerus). Laadi leht uuesti ja kontrolli.'), `${r.status}`);
+    r.body.includes('Muudatusi ei salvestatud, sest vabade kohtade arv muutus vahepeal. Kontrolli välja „Vabu kohti“ ja salvesta uuesti.'), `${r.status}`);
   await check(t, 'Nothing saved: seats stay 1, price unchanged', row.seats_free === 1 && row.price_eur === exp.price_eur, `seats ${row.seats_free}, price ${row.price_eur}`);
   await check(t, 'The 409 form shows the current free seats and carries them as the new loaded value',
     /name="seats_free_loaded" value="1"/.test(r.body) && /name="seats_free"[^>]*value="1"/.test(r.body), r.body.match(/name="seats_free[^>]*>/g)?.join(' '));

@@ -101,11 +101,8 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
     if (res.headersSent) return next(err);
     if (err.code === 'EBADCSRFTOKEN') {
       return res.status(403).render('error', {
-        title: 'Keelatud',
-        // copy-et.md has its own text for the contact form
-        message: req.path === '/kontakt/'
-          ? 'Lehe seanss aegus. Laadi leht uuesti ja saada sõnum veel kord.'
-          : 'Vormi turvakood puudub või on aegunud. Laadi leht uuesti ja proovi uuesti.',
+        title: 'Vorm aegus',
+        message: 'Lehe seanss aegus ja vormi ei saadetud. Mine tagasi, laadi leht uuesti ja proovi veel kord.',
       });
     }
     // Client errors keep their status (body-parser, router, http-errors set err.status / err.statusCode):
@@ -118,9 +115,8 @@ export function createApp({ db, sessionSecret, uploadsDir = config.uploadsDir, m
         return renderNotFound(req, res);
       }
       if (status === 413) {
-        return res.status(413).render('error', { title: 'Liiga suur', message: 'Vormi andmed on liiga suured. Lühenda teksti ja proovi uuesti.' });
+        return res.status(413).render('error', { title: 'Liiga palju teksti', message: 'Vormis on liiga palju teksti. Lühenda seda ja proovi uuesti.' });
       }
-      // New wording (M4-fix-B), not yet approved by the copy owner.
       return res.status(status).render('error', { title: 'Vigane päring', message: 'Päringut ei saanud lugeda. Kontrolli aadressi või vormi ja proovi uuesti.' });
     }
     console.error(err);

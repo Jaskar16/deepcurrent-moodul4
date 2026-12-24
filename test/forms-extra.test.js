@@ -35,7 +35,7 @@ test('A form body over 100 kb -> 413 page, no stack trace, nothing stored', asyn
   try {
     for (const p of ['/kontakt/', '/registreerimine/ekspeditsioon', '/registreerimine/annetus']) {
       const r = await c.req(p, { method: 'POST', form: { _csrf: token, sonum: 'x'.repeat(110 * 1024) } });
-      await check(t, `POST ${p} with 110 kb -> 413 "Vormi andmed on liiga suured"`, r.status === 413 && r.body.includes('Vormi andmed on liiga suured.') && !/at .*\.js:\d+/.test(r.body), `${r.status}`);
+      await check(t, `POST ${p} with 110 kb -> 413 "Vormis on liiga palju teksti"`, r.status === 413 && r.body.includes('Vormis on liiga palju teksti.') && !/at .*\.js:\d+/.test(r.body), `${r.status}`);
     }
   } finally {
     console.error = orig;

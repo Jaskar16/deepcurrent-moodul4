@@ -51,7 +51,7 @@ test('Donation: invalid input -> 422 with copy-et.md messages, values kept, noth
   const { c, token } = await formPage(base);
   let r = await c.req(URL, { method: 'POST', form: { _csrf: token } });
   await check(t, 'Empty -> 422 "Vormis on 4 viga" with the 4 messages', r.status === 422 && r.body.includes('Vormis on 4 viga.') &&
-    ['Vali summa või kirjuta oma summa.', 'Vali, kas annetus on ühekordne või igakuine.', 'Kirjuta oma e-posti aadress.', 'Annetamiseks märgi nõusoleku kast.'].every((m) => r.body.includes(m)), `${r.status}`);
+    ['Vali summa või kirjuta oma summa.', 'Vali, kas annetus on ühekordne või igakuine.', 'Kirjuta oma e-posti aadress.', 'Annetamiseks pead andma nõusoleku.'].every((m) => r.body.includes(m)), `${r.status}`);
   const cases = [
     ['own amount 4,99', { summa: 'muu', muu_summa: '4,99' }, 'Väikseim annetus on 5 €.'],
     ['own amount 10 000,01', { summa: 'muu', muu_summa: '10000,01' }, 'Suurim annetus selles vormis on 10 000 €. Suurema toetuse jaoks kirjuta meile.'],
@@ -61,7 +61,7 @@ test('Donation: invalid input -> 422 with copy-et.md messages, values kept, noth
     ['frequency "yearly"', { sagedus: 'iga-aastane' }, 'Vali, kas annetus on ühekordne või igakuine.'],
     ['name 101', { nimi: 'x'.repeat(101) }, 'Nimi võib olla kuni 100 märki.'],
     ['message 2001', { sonum: 'y'.repeat(2001) }, 'Sõnum võib olla kuni 2 000 märki.'],
-    ['no consent', { nousolek: '' }, 'Annetamiseks märgi nõusoleku kast.'],
+    ['no consent', { nousolek: '' }, 'Annetamiseks pead andma nõusoleku.'],
   ];
   for (const [label, form, msg] of cases) {
     r = await c.req(URL, { method: 'POST', form: { ...VALID, ...form, _csrf: token } });
@@ -92,7 +92,7 @@ test('Donation: same donation twice within 10 min is recorded once; mail failure
   await check(t, 'Second POST -> 303, still 1 row and 1 mail', r.status === 303 && rows(db).length === 1 && outbox(outboxDir).length === 1, `${rows(db).length} rows`);
 });
 
-test('Donation: mail failure -> row stays, success + "mail may be late"', async (t) => {
+test('Donation: mail failure -> row stays, success + "not sent" note', async (t) => {
   const failing = { send: async () => { throw new Error('SMTP down (test)'); }, kind: 'test', to: MAIL_TO };
   const { base, db } = await startTestApp(t, { mailer: failing });
   const { c, token } = await formPage(base);
@@ -106,8 +106,8 @@ test('Donation: mail failure -> row stays, success + "mail may be late"', async 
   }
   await check(t, '303 and the row is stored', r.status === 303 && rows(db).length === 1, `${r.status}`);
   r = await c.req('/registreerimine/');
-  await check(t, 'Success text + the late-mail note, no stack trace', r.body.includes('annetus on kirja pandud') &&
-    r.body.includes('Kinnituskirja saatmine ebaõnnestus, see võib hilineda.') && !/at .*\.js:\d+/.test(r.body));
+  await check(t, 'Success text + the "not sent" note, no stack trace', r.body.includes('annetus on kirja pandud') &&
+    r.body.includes('Kinnituskirja saatmine ebaõnnestus. Sinu andmed on salvestatud ja vormi pole vaja uuesti saata.') && !/at .*\.js:\d+/.test(r.body));
 });
 
 test('Donation: honeypot -> fake success after the redirect, nothing stored or mailed', async (t) => {

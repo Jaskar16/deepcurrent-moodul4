@@ -23,7 +23,7 @@ const SLIDE_TEXT = {
   'mustad-suitsetajad': 'Kuum mineraalirikas vesi ja elu, mis ei vaja päikest.',
   'kermadeci-suvik': `Maandur laskub 9${NBSP}800 meetri sügavusele.`,
   'hawaii-sugavrifid': 'Ainus reis, kus laskud ise allveesõidukiga.',
-  'porcupine-suvatasandik': 'Lühike ja rahulik reis peaaegu viie kilomeetri sügavuse põhja kohale.',
+  'porcupine-suvatasandik': 'Lühike ja rahulik reis ookeanipõhja kohale, peaaegu viie kilomeetri sügavusele.',
 };
 
 // Footer link names (copy-et.md, footer "Ekspeditsioonid"), keyed by slug; others use the full name.
@@ -39,7 +39,7 @@ const FOOTER_NAME = {
 const SCHEDULE_FIXED = [
   { iso: '2027-01-14', clock: '18:00', event: 'Avalik loeng: elu ilma päikesevalguseta', place: 'DeepCurrenti keskus, Tallinn' },
   { iso: '2027-01-28', clock: '19:00', event: 'Veebiseminar: kuidas ekspeditsioonil osaleda', place: 'Veebis' },
-  { iso: '2027-02-11', clock: '10:00', event: 'Avasime registreerimise 2027. aasta hooajale', place: 'Veebis' },
+  { iso: '2027-02-11', clock: '10:00', event: 'Registreerimine 2027. aasta hooajale avaneb', place: 'Veebis' },
   { iso: '2027-03-04', clock: '17:30', event: 'Avatud labor: vaata süvamere proove mikroskoobi all', place: 'DeepCurrenti keskus, Tallinn' },
 ];
 export const SCHEDULE_EXPEDITIONS = 2;
@@ -61,7 +61,7 @@ export function schedule(published, today = localIsoDate(new Date())) {
       iso: e.algus,
       dateText: dmy(e.algus),
       clock: null,
-      event: `Ekspeditsioon „${e.nimi}” algab`,
+      event: `Ekspeditsioon „${e.nimi}“ algab`,
       place: SCHEDULE_PLACE[e.slug] ?? e.ookean,
     }));
   // Stable merge: on the same day a fixed row stays before an expedition row.

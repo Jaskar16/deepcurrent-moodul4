@@ -51,7 +51,7 @@ test('Registration: valid -> stored with the DB price, seats taken, 2 mails, PRG
     `${outbox(outboxDir).length} files`);
   r = await c.req('/registreerimine/');
   await check(t, 'GET shows copy-et.md\'s success text (2 kohta, name, date, e-mail), form hidden',
-    r.body.includes('Aitäh, Mari Maasikas. Registreerimine on vastu võetud: 2 kohta ekspeditsioonil „Kermadeci süviku põhjas”') &&
+    r.body.includes('Aitäh, Mari Maasikas. Registreerimine on vastu võetud: 2 kohta ekspeditsioonil „Kermadeci süviku põhjas“') &&
       r.body.includes('Kinnituse saadame aadressile mari@example.com. Kuna see on õppetöö leht, päris kinnitust ega arvet ei tule.') &&
       /<form class="form" id="registreerimisvorm"[^>]* hidden>/.test(r.body), r.body.match(/Aitäh[^<]*/)?.[0]);
   r = await c.req('/registreerimine/');
@@ -63,7 +63,7 @@ test('Registration: invalid input -> 422 with copy-et.md messages, values kept, 
   const { c, token } = await formPage(base);
   let r = await c.req(URL, { method: 'POST', form: { _csrf: token } });
   const msgs = ['Vali ekspeditsioon.', 'Osalejate arv peab olema 1 kuni 4.', 'Kirjuta oma ees- ja perekonnanimi.', 'Kirjuta oma e-posti aadress.',
-    'Vali oma kogemuse tase.', 'Ekspeditsioonidel saavad osaleda vähemalt 18-aastased.', 'Registreerumiseks märgi nõusoleku kast.'];
+    'Vali oma kogemuse tase.', 'Ekspeditsioonidel saavad osaleda vähemalt 18-aastased.', 'Registreerumiseks pead andma nõusoleku.'];
   await check(t, 'Empty form -> 422 "Vormis on 7 viga" and all seven messages', r.status === 422 && r.body.includes('Vormis on 7 viga.') && msgs.every((m) => r.body.includes(m)), `${r.status}`);
   await check(t, 'Summary links point at the fields', r.body.includes('<a href="#r-ekspeditsioon">Vali ekspeditsioon.</a>') && r.body.includes('<a href="#r-kogemus">'));
   r = await c.req(URL, { method: 'POST', form: { ...VALID, osalejad: '5', telefon: '5555', email: 'mari@', _csrf: token } });
@@ -138,7 +138,7 @@ test('Registration: the same submission twice within 10 min books once', async (
     `${rows(db).length} rows, ${seats(db)} seats, ${outbox(outboxDir).length} mails`);
 });
 
-test('Registration: mail failure keeps the booking and says the mail may be late', async (t) => {
+test('Registration: mail failure keeps the booking and says that the mail was not sent', async (t) => {
   const failing = { send: async () => { throw new Error('SMTP down (test)'); }, kind: 'test', to: MAIL_TO };
   const { base, db } = await startTestApp(t, { mailer: failing });
   const { c, token } = await formPage(base);
@@ -154,8 +154,8 @@ test('Registration: mail failure keeps the booking and says the mail may be late
   await check(t, 'POST -> 303 (the booking is stored)', r.status === 303, `${r.status}`);
   await check(t, 'Row stored and seats taken', rows(db).length === 1 && seats(db) === 1);
   r = await c.req('/registreerimine/');
-  await check(t, 'Success text + the "mail may be late" note, no stack trace',
-    r.body.includes('Registreerimine on vastu võetud') && r.body.includes('Kinnituskirja saatmine ebaõnnestus, see võib hilineda.') && !/at .*\.js:\d+/.test(r.body));
+  await check(t, 'Success text without the promised mail + the "not sent" note, no stack trace',
+    r.body.includes('Registreerimine on vastu võetud') && r.body.includes('Kinnituskirja saatmine ebaõnnestus. Sinu andmed on salvestatud ja vormi pole vaja uuesti saata.') && !r.body.includes('Kinnituse saadame') && !/at .*\.js:\d+/.test(r.body));
   await check(t, 'The log names the registration id', logged.some((l) => /Registration mail \d+ not sent: SMTP down/.test(l)), logged.join('|'));
 });
 

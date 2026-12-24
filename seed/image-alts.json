@@ -1,11 +1,11 @@
 {
-  "_note": "Alt texts from copy-et.md section 8 (DRAFT, not yet approved by Jaskar). 10 and 11 are written from the image prompt notes in expeditions.md; fix them to match the final images.",
+  "_note": "The same texts as in module 3 (moodul2/alt-tekstid.json), written for the pictures as they are. Approved by Jaskar on 2026-12-23.",
   "02-exp-vents": "Allveerobot valgustab hüdrotermaalallika kõrgeid korstnaid, mille seinu katavad tihedad heledate krevettide parved.",
   "03-exp-trench": "Süvamaandur süviku põhjas, selle valgusvihus ujuvad läbipaistvad kirpvähilised ja kahvatu kala.",
-  "04-exp-ice": "Vaade merejää alt: allveerobot tõuseb kaabli otsas jääaugu poole, jää pragudest paistab sinakasrohelist valgust.",
+  "04-exp-ice": "Vaade merejää alt: allveerobot tõuseb kaabli otsas jääaugu poole, jää pragudest paistab sinakasrohelist valgust ja vees helendavad kammloomad.",
   "05-exp-twilight": "Kahekohaline akrüülkupliga allveesõiduk sügaval rifil korallide ja hõbedaste kalaparvede keskel.",
   "08-detail-vessel": "Uurimislaev laseb koidikul ahtrikraanaga vette kollase allveesõiduki.",
   "09-detail-lab": "Laeva labor öösel: klaaspurkides helendavad meduusid ja väikesed süvamere kalad, kõrval mikroskoop.",
-  "10-exp-seamount": "Allveerobot valgustab veealuse mäe järsul nõlval kasvavaid korallaedu ja käsnu.",
-  "11-exp-abyss": "Põhjakaamera raam laugel pehmel põhjal, ümberringi meripurgid ja langev merelumi."
+  "10-exp-seamount": "Allveerobot valgustab veealuse mäe järsku nõlva, mida katavad oranžid ja valged sarvkorallid ning torujad klaaskäsnad; korallide vahel ujuvad väikesed punakad kalad.",
+  "11-exp-abyss": "Süvatasandiku mudane põhi instrumendiraami prožektorite valguses: läbipaistvad meripurgid, käsnad, urgude avad ja langev merelumi."
 }

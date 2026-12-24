@@ -108,7 +108,7 @@ Only **published** expeditions ever reach these pages (`src/lib/public-data.js` 
 - **With JS:** M3's `filters.js` is switched off on this page (the form has `data-m4-filters`, not `data-filters`), because it could only hide and sort the rows of the current page. `public/js/m4.js` loads the query URL as soon as a chip, filter or sort changes (back to page 1), the search waits for Enter or "Näita tulemusi", and after the load the result count gets focus (as in M3). After Back or Forward the fields show the filters of that address. On phones the three filters still fold behind "Filtrid".
 - Tests: `test/list.test.js` (exact slugs and order for each filter, sort, search and page, bounds, invalid sorts, XSS, unpublished rows).
 
-**Home "Ajakava ja uudised".** The four lecture/webinar/news rows are fixed copy (`SCHEDULE_FIXED` in `src/lib/public-data.js`). The expedition rows are the next 2 published expeditions by start date (from today on), merged with the fixed rows in date order, as "Ekspeditsioon „<name>” algab" with the date as `dd.mm.yyyy`. Place: M3's short name for Hawaii and Porcupine (keyed by slug), the expedition's ocean for any other. A renamed, re-dated, unpublished or deleted expedition follows on the next page load.
+**Home "Ajakava ja uudised".** The four lecture/webinar/news rows are fixed copy (`SCHEDULE_FIXED` in `src/lib/public-data.js`). The expedition rows are the next 2 published expeditions by start date (from today on), merged with the fixed rows in date order, as "Ekspeditsioon „<name>“ algab" with the date as `dd.mm.yyyy`. Place: M3's short name for Hawaii and Porcupine (keyed by slug), the expedition's ocean for any other. A renamed, re-dated, unpublished or deleted expedition follows on the next page load.
 
 **How the views stay identical to module 3.** Everything the server doesn't have to change comes from module 3 through `npm run assets`; the rest is ported by hand:
 
@@ -143,7 +143,7 @@ Why committed copies and not only a copy step: moodul4 then runs on its own (a z
 
 ## Contact form and mail
 `POST /kontakt/` (`src/routes/contact.js`), in this order:
-1. **CSRF** (app.js): no or wrong token → 403 "Lehe seanss aegus. Laadi leht uuesti ja saada sõnum veel kord."
+1. **CSRF** (app.js): no or wrong token → 403 "Lehe seanss aegus ja vormi ei saadetud. Mine tagasi, laadi leht uuesti ja proovi veel kord."
 2. **Rate limit**: 10 submissions per IP in 15 minutes (valid or not) → 429 with the typed values kept.
 3. **Honeypot**: a hidden `veebileht` field; if it is filled (a bot), the user is redirected like a success but nothing is stored or sent.
 4. **Validation** (`validateContact` in `src/validation.js`, zod, copy-et.md messages = the same as M3's `forms.js`): name 1–100 and on one line, e-mail format and max 254, topic one of four, message 10–2 000 characters, consent ticked. CR/LF in the name or e-mail (they go into the mail headers) is refused. Errors → 422, the same page with the error summary, a message under each field and what was typed.
@@ -151,7 +151,7 @@ Why committed copies and not only a copy step: moodul4 then runs on its own (a z
 6. **Redirect** (303) back to `/kontakt/`, which shows the result once: copy-et.md's success text, or, if the mail failed, copy-et.md's failure text with the typed values (the message is already stored and listed in the admin; the error goes to the server log, never to the page).
 7. **Duplicates**: the same e-mail + message again within 10 minutes (e.g. a resend after the failure text) is not stored or mailed again; the normal success text shows.
 
-A form body over 100 kb (any public form) gets a 413 page "Vormi andmed on liiga suured…", not the generic error.
+A form body over 100 kb (any public form) gets a 413 page "Vormis on liiga palju teksti…", not the generic error.
 
 ## Registration and donation
 Both forms are on `/registreerimine/` and follow the contact form's order: CSRF (403) → rate limit (10 POSTs per IP per 15 min for the two forms together, 429) → honeypot (`veebileht`, fake success) → validation (zod, copy-et.md 5.1/5.2 messages, 422 with the typed values) → store → mail → 303 back to `/registreerimine/#ekspeditsioon` or `#annetus`, which shows the result once. The form actions end in `#ekspeditsioon` / `#annetus`, so after a server error page the browser lands on the right form.
@@ -167,7 +167,7 @@ Both forms are on `/registreerimine/` and follow the contact form's order: CSRF 
 - **No payment is made anywhere**: the donation is only recorded (copy-et.md's texts say so). A thank-you mail goes to the donor.
 - The same e-mail + amount + frequency again within 10 minutes is recorded once.
 
-**Mail failure** (both): the row stays, the user sees the success text plus "Kinnituskirja saatmine ebaõnnestus, see võib hilineda. Andmed on salvestatud, uuesti saata pole vaja.", the server log names the row id.
+**Mail failure** (both): the row stays, the user sees the success text (without the sentence that promises a confirmation) plus "Kinnituskirja saatmine ebaõnnestus. Sinu andmed on salvestatud ja vormi pole vaja uuesti saata.", the server log names the row id.
 
 **Admin**: `/admin/registrations` and `/admin/donations` (linked on the dashboard), read-only, newest first, 20 per page (`?lk=2`), everything escaped.
 
@@ -193,7 +193,7 @@ Log in at `/admin`. The dashboard lists every expedition with **Muuda** (edit) a
 - **↑ / ↓** move an image; the first image is the one on the cards.
 - **Salvesta kirjeldus** saves a changed alt text; **Eemalda** removes the image (an uploaded image's files are deleted too; seed images are shared, so their files stay).
 
-**Edit.** **Muuda** opens the same form with the saved values; **Salvesta muudatused** saves. The edit form always sends the free seats it was opened with (hidden field `seats_free_loaded`). If a visitor booked seats in between, the save is refused (409, nothing saved, message "Kohtade arv muutus vahepeal (keegi registreerus). Laadi leht uuesti ja kontrolli.") and the form shows the current free seats, so a booked seat is never put back by an old page. The check and the write are one `UPDATE … WHERE id = ? AND seats_free = ?`. A request without the field (scripts, older tests) is saved as before.
+**Edit.** **Muuda** opens the same form with the saved values; **Salvesta muudatused** saves. The edit form always sends the free seats it was opened with (hidden field `seats_free_loaded`). If a visitor booked seats in between, the save is refused (409, nothing saved, message "Muudatusi ei salvestatud, sest vabade kohtade arv muutus vahepeal. …") and the form shows the current free seats, so a booked seat is never put back by an old page. The check and the write are one `UPDATE … WHERE id = ? AND seats_free = ?`. A request without the field (scripts, older tests) is saved as before.
 
 **Unpublished images.** Images used only by unpublished expeditions (uploaded and seed files) are 404 for visitors; a logged-in admin still sees them (with `Cache-Control: private, no-store`). A file that a published expedition also uses stays public (`src/middleware/image-access.js`, tested).
 
