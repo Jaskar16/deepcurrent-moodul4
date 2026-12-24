@@ -73,7 +73,10 @@ function headBlock(dist, page) {
   if (!head) throw new Error(`Could not find the <head> asset block in dist/${page}`);
   const styles = head.match(/\n[ \t]*<link rel="stylesheet"[^>]*>/)?.[0];
   if (!styles) throw new Error(`Could not find the stylesheet in dist/${page}`);
-  const ordered = head.replace(styles, '').replace(/\n(?=[ \t]*<script>)/, () => `${styles}\n`);
+  const rest = head.replace(styles, '');
+  const script = rest.search(/\n[ \t]*<script>/);
+  if (script === -1) throw new Error(`Could not find an inline script in the head of dist/${page}`);
+  const ordered = rest.slice(0, script) + styles + rest.slice(script);
   return replaceOnce(ordered, /\n(?=[ \t]*<script type="module")/, '\n{{#if m4}}\n  <script type="module" src="/js/m4.js"></script>\n{{/if}}\n', 'main script');
 }
 
