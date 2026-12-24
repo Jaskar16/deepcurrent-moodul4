@@ -28,7 +28,7 @@ const REG_IDS = {
 // copy-et.md 5.1 texts
 const FULL = 'Sellele ekspeditsioonile enam vabu kohti pole. Vali mõni teine või kirjuta meile ootenimekirja jaoks.';
 const onlyFree = (n) => `Sellel ekspeditsioonil on vabu kohti ainult ${n}.`;
-// mailed: false when the confirmation could not be sent, so the text doesn't promise it.
+// mailed: false when the confirmation could not be sent, or for a repeat (none is sent then), so the text doesn't promise it.
 const regSuccess = ({ nimi, n, expedition, date, email, mailed = true }) =>
   `Aitäh, ${nimi}. Registreerimine on vastu võetud: ${n === 1 ? '1 koht' : `${n} kohta`} ekspeditsioonil „${expedition}“, ${date}. ` +
   `${mailed ? `Kinnituse saadame aadressile ${email}. ` : ''}Kuna see on õppetöö leht, päris kinnitust ega arvet ei tule.`;
@@ -136,7 +136,7 @@ export function registerRouter(db, { data, page, mailer, limit = 10, windowMs = 
     const { exp, id } = booked;
     const date = dateRange(exp.start_date, exp.end_date);
     const success = (mailed) => regSuccess({ nimi: reg.nimi, n: reg.osalejad, expedition: exp.name, date, email: reg.email, mailed });
-    if (booked.duplicate) return done(req, res, next, 'regResult', { success: success(true) }, 'ekspeditsioon'); // already booked and mailed
+    if (booked.duplicate) return done(req, res, next, 'regResult', { success: success(false) }, 'ekspeditsioon'); // already booked, no mail now
 
     const total = `${formatNumber(exp.price_eur * reg.osalejad)}${NBSP}€`;
     const lines = [

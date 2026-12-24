@@ -133,7 +133,8 @@ test('Registration: the same submission twice within 10 min books once', async (
   r = await c.req(URL, { method: 'POST', form: { ...VALID, _csrf: token } });
   await check(t, 'Second POST -> 303 like a success', r.status === 303, `${r.status}`);
   r = await c.req('/registreerimine/');
-  await check(t, 'It shows the normal success text', r.body.includes('Aitäh, Mari Maasikas. Registreerimine on vastu võetud: 2 kohta'));
+  await check(t, 'It shows the success text', r.body.includes('Aitäh, Mari Maasikas. Registreerimine on vastu võetud: 2 kohta'));
+  await check(t, 'It promises no confirmation, because a repeat sends none', !r.body.includes('Kinnituse saadame') && r.body.includes('Kuna see on õppetöö leht, päris kinnitust ega arvet ei tule.'));
   await check(t, '1 row, seats down by 2 only, 2 mails only', rows(db).length === 1 && seats(db) === 1 && outbox(outboxDir).length === 2,
     `${rows(db).length} rows, ${seats(db)} seats, ${outbox(outboxDir).length} mails`);
 });
@@ -157,6 +158,23 @@ test('Registration: mail failure keeps the booking and says that the mail was no
   await check(t, 'Success text without the promised mail + the "not sent" note, no stack trace',
     r.body.includes('Registreerimine on vastu võetud') && r.body.includes('Kinnituskirja saatmine ebaõnnestus. Sinu andmed on salvestatud ja vormi pole vaja uuesti saata.') && !r.body.includes('Kinnituse saadame') && !/at .*\.js:\d+/.test(r.body));
   await check(t, 'The log names the registration id', logged.some((l) => /Registration mail \d+ not sent: SMTP down/.test(l)), logged.join('|'));
+});
+
+test('Registration: sent again after the confirmation failed -> no confirmation is promised', async (t) => {
+  let down = true;
+  const sent = [];
+  const mailer = { kind: 'test', to: MAIL_TO, send: async (m) => { if (down) throw new Error('SMTP down (test)'); sent.push(m); } };
+  const { base, db } = await startTestApp(t, { mailer });
+  const { c, token } = await formPage(base);
+  const orig = console.error;
+  console.error = () => {};
+  try { await c.req(URL, { method: 'POST', form: { ...VALID, _csrf: token } }); } finally { console.error = orig; }
+  await c.req('/registreerimine/'); // the first result, with the "not sent" note
+  down = false;
+  await c.req(URL, { method: 'POST', form: { ...VALID, _csrf: token } });
+  const { body } = await c.req('/registreerimine/');
+  await check(t, 'Success text without "Kinnituse saadame"', body.includes('Aitäh, Mari Maasikas. Registreerimine on vastu võetud: 2 kohta') && !body.includes('Kinnituse saadame'), body.match(/Aitäh, Mari[^<]*/)?.[0]);
+  await check(t, 'Still one booking, and no mail for the repeat', rows(db).length === 1 && seats(db) === 1 && sent.length === 0, `${rows(db).length} rows, ${sent.length} mails`);
 });
 
 test('Registration: honeypot -> fake success, nothing stored or mailed', async (t) => {
