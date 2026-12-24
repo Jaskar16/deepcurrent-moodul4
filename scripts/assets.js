@@ -80,6 +80,10 @@ function headBlock(dist, page) {
   return replaceOnce(ordered, /\n(?=[ \t]*<script type="module")/, '\n{{#if m4}}\n  <script type="module" src="/js/m4.js"></script>\n{{/if}}\n', 'main script');
 }
 
+// A trip added in the admin may last one day: "1 päev", not "1 päeva".
+const lengthWord = (text, where) => replaceOnce(text, /(?<=\{\{kestus_paeva\}\}(?:<\/span>)?) päeva(?=<\/dd>)/, ' {{days kestus_paeva}}', `length of the trip in ${where}`);
+const WITH_LENGTH = ['exp-card', 'exp-row'];
+
 // Module 3's page templates that need no form or list state from the server, with the few places the database fills.
 function pageTemplates(m3) {
   const home = replaceOnce(
@@ -96,7 +100,7 @@ function pageTemplates(m3) {
     if (text.split(row).length !== 2) throw new Error(`Expected one "${label}" row in src/pages/expedition.html`);
     return text.replace(row, () => `          {{#if ${key}}}${row.trim()}{{/if}}\n`);
   };
-  const facts = optionalRow(optionalRow(detail, 'Koordinaadid', 'koordinaadid'), 'Raskusaste', 'raskusaste');
+  const facts = lengthWord(optionalRow(optionalRow(detail, 'Koordinaadid', 'koordinaadid'), 'Raskusaste', 'raskusaste'), 'expedition.html');
   return {
     'home.hbs': ['index.html', home],
     'expedition.hbs': ['src/pages/expedition.html', facts.replace(carousel, () => `      {{#if images}}\n${carousel}      {{/if}}\n`)],
@@ -132,7 +136,8 @@ export function copySiteAssets() {
   fs.writeFileSync(path.join(partials, 'head-assets.hbs'), generated('dist/404.html') + headBlock(dist, '404.html') + '\n');
   fs.writeFileSync(path.join(partials, 'head-assets-home.hbs'), generated('dist/index.html') + headBlock(dist, 'index.html') + '\n');
   for (const p of M3_PARTIALS) {
-    fs.writeFileSync(path.join(partials, `${p}.hbs`), generated(`src/partials/${p}.hbs`) + readText(path.join(m3, 'src/partials', `${p}.hbs`)));
+    const text = readText(path.join(m3, 'src/partials', `${p}.hbs`));
+    fs.writeFileSync(path.join(partials, `${p}.hbs`), generated(`src/partials/${p}.hbs`) + (WITH_LENGTH.includes(p) ? lengthWord(text, `${p}.hbs`) : text));
   }
   const pages = pageTemplates(m3);
   for (const [name, [from, body]] of Object.entries(pages)) {

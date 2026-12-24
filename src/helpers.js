@@ -41,6 +41,8 @@ export const helpers = {
   price: (eur) => formatNumber(eur) + NBSP + '€',
   date: (iso) => dateFormat.format(new Date(`${iso}T00:00:00Z`)),
   time: estonianTime,
+  // {{days 1}} -> "päev", {{days 14}} -> "päeva"
+  days: (n) => (Number(n) === 1 ? 'päev' : 'päeva'),
   eq: (a, b) => a === b,
   // {{concat "/a/" id}} -> "/a/5" (the last argument is Handlebars' options object).
   concat: (...parts) => parts.slice(0, -1).join(''),
