@@ -8,9 +8,15 @@ const dateFormat = new Intl.DateTimeFormat('et-EE', { day: 'numeric', month: 'nu
 
 // created_at is stored in UTC ("2027-01-14 22:30:00"); the admin lists show Estonian time: "15.1.2027 00.30".
 const clockFormat = new Intl.DateTimeFormat('et-EE', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Tallinn' });
+const estonianParts = (d) => Object.fromEntries(clockFormat.formatToParts(d).map((x) => [x.type, x.value]));
 function estonianTime(utc) {
-  const p = Object.fromEntries(clockFormat.formatToParts(new Date(`${utc.replace(' ', 'T')}Z`)).map((x) => [x.type, x.value]));
+  const p = estonianParts(new Date(`${utc.replace(' ', 'T')}Z`));
   return `${p.day}.${p.month}.${p.year} ${p.hour}.${p.minute}`;
+}
+// Today's date in Estonia, whatever time zone the server runs in: "2027-01-15".
+export function estonianDate(d = new Date()) {
+  const p = estonianParts(d);
+  return `${p.year}-${p.month.padStart(2, '0')}-${p.day.padStart(2, '0')}`;
 }
 
 // "4850" -> "4 850", "12000" -> "12 000" (no-break space), like the site copy.

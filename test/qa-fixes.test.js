@@ -62,6 +62,23 @@ test('schedule(): interleaves by date, skips past expeditions, at most 2', async
     rows.map((r) => r.iso + (r.clock ? '' : '*')).join() === '2027-01-14,2027-01-28,2027-02-01*,2027-02-11,2027-03-04,2027-03-04*', rows.map((r) => r.iso).join());
 });
 
+test('schedule(): "today" is the Estonian date, also on a server that runs in UTC', async (t) => {
+  const tz = process.env.TZ;
+  process.env.TZ = 'UTC';
+  t.after(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; });
+  await check(t, 'Set-up: this process runs in UTC', new Date(2027, 5, 1).getTimezoneOffset() === 0);
+  const yesterday = { id: 1, slug: 'a', algus: '2027-04-12', nimi: 'A', ookean: 'O' };
+  const today = { ...yesterday, id: 2, slug: 'b', algus: '2027-04-13' };
+  const shownAt = (utc) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(utc) });
+    try { return schedule([yesterday, today]).filter((r) => !r.clock).map((r) => r.iso).join(); } finally { t.mock.timers.reset(); }
+  };
+  const before = shownAt('2027-04-12T20:59:00Z');
+  await check(t, '23:59 in Estonia on 12 April: both are upcoming', before === '2027-04-12,2027-04-13', before);
+  const after = shownAt('2027-04-12T21:01:00Z');
+  await check(t, '00:01 in Estonia on 13 April (still the 12th in UTC): the one of the 12th is over', after === '2027-04-13', after);
+});
+
 // Raw request: status + headers (the shared client hides headers).
 async function raw(base, path, { method = 'GET', headers = {}, body } = {}) {
   const r = await fetch(base + path, { method, headers, body, redirect: 'manual' });
