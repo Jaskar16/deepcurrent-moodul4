@@ -79,9 +79,16 @@ function pageTemplates(m3) {
   const detail = readText(path.join(m3, 'src/pages/expedition.html'));
   const carousel = detail.match(/[ \t]*<section class="carousel"[\s\S]*?<\/section>\n/)?.[0];
   if (!carousel) throw new Error('Could not find the carousel in src/pages/expedition.html');
+  // The admin may leave the coordinates and the difficulty empty: no row then.
+  const optionalRow = (text, label, key) => {
+    const row = `          <div><dt>${label}</dt><dd>{{${key}}}</dd></div>\n`;
+    if (text.split(row).length !== 2) throw new Error(`Expected one "${label}" row in src/pages/expedition.html`);
+    return text.replace(row, () => `          {{#if ${key}}}${row.trim()}{{/if}}\n`);
+  };
+  const facts = optionalRow(optionalRow(detail, 'Koordinaadid', 'koordinaadid'), 'Raskusaste', 'raskusaste');
   return {
     'home.hbs': ['index.html', home],
-    'expedition.hbs': ['src/pages/expedition.html', detail.replace(carousel, () => `      {{#if images}}\n${carousel}      {{/if}}\n`)],
+    'expedition.hbs': ['src/pages/expedition.html', facts.replace(carousel, () => `      {{#if images}}\n${carousel}      {{/if}}\n`)],
     'not-found.hbs': ['404.html', readText(path.join(m3, '404.html'))],
   };
 }

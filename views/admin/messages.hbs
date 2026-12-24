@@ -16,7 +16,7 @@
     <tbody>
       {{#each messages}}
       <tr>
-        <td>{{created_at}}</td>
+        <td>{{time created_at}}</td>
         <th scope="row">{{name}}</th>
         <td><a href="mailto:{{email}}">{{email}}</a></td>
         <td>{{topicLabel}}{{#if expedition}}<br><small>{{expedition}}</small>{{/if}}</td>
