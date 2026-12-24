@@ -62,13 +62,19 @@ function replaceOnce(text, pattern, replacement, what) {
   return text.replace(pattern, () => replacement);
 }
 
-// The <head> asset block of a built page (hashed CSS/JS names), from theme-color to </head>. Module 4's own script goes
-// before module 3's: it runs first (module scripts keep their order) and hands the forms over to it (public/js/m4.js).
-// Only the pages that need it ask for it: {{> head-assets m4=true }}.
+// The <head> asset block of a built page (hashed CSS/JS names), from theme-color to </head>, with two changes:
+// - The stylesheet goes before the inline scripts. Safari doesn't make a module script wait for a stylesheet, so the slider
+//   on Home could measure an unstyled page and get its buttons the wrong way round. An inline script does wait for the
+//   stylesheet above it, and the module scripts run only after the whole page is read.
+// - Module 4's own script goes before module 3's: it runs first (module scripts keep their order) and hands the forms over
+//   to it (public/js/m4.js). Only the pages that need it ask for it: {{> head-assets m4=true }}.
 function headBlock(dist, page) {
   const head = readText(path.join(dist, page)).match(/\n([ \t]*<meta name="theme-color"[\s\S]*?)\n<\/head>/)?.[1];
   if (!head) throw new Error(`Could not find the <head> asset block in dist/${page}`);
-  return replaceOnce(head, /\n(?=[ \t]*<script type="module")/, '\n{{#if m4}}\n  <script type="module" src="/js/m4.js"></script>\n{{/if}}\n', 'main script');
+  const styles = head.match(/\n[ \t]*<link rel="stylesheet"[^>]*>/)?.[0];
+  if (!styles) throw new Error(`Could not find the stylesheet in dist/${page}`);
+  const ordered = head.replace(styles, '').replace(/\n(?=[ \t]*<script>)/, () => `${styles}\n`);
+  return replaceOnce(ordered, /\n(?=[ \t]*<script type="module")/, '\n{{#if m4}}\n  <script type="module" src="/js/m4.js"></script>\n{{/if}}\n', 'main script');
 }
 
 // Module 3's page templates that need no form or list state from the server, with the few places the database fills.
