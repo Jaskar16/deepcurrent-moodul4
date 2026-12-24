@@ -10,11 +10,40 @@ document.querySelectorAll('form[data-m4-form]').forEach((form) => { form.dataset
 // forms.js handles "submit" on the form and always calls preventDefault(). This listener sits on the document, so it runs
 // after it (the event bubbles up). If M3 found no errors (its error summary stays hidden), the form is submitted for real
 // with form.submit(), and M3's pending fake-success step is switched off on this form.
-// forms.js gives the button back after 400 ms, before a slow server has answered, so a second press within RESEND_MS is
-// ignored. A page the browser kept for Back starts afresh.
+// forms.js gives the button back after 400 ms, before a slow server has answered. The buttons then wait on ("Saadan...")
+// until RESEND_MS after the press, so the form doesn't go out twice, and nobody presses a button that does nothing.
 const RESEND_MS = 10_000;
 let sentAt = -Infinity;
-addEventListener('pageshow', (e) => { if (e.persisted) sentAt = -Infinity; });
+let release = () => {};
+const submitButtons = () => document.querySelectorAll('form[data-m4-form] [type="submit"]');
+
+function waitForServer(pressed) {
+  let label = null;
+  const busy = pressed.dataset.busyText;
+  // Runs right after every change of the pressed button, before the page is painted: when forms.js puts its label back
+  // (or the donation amount changes it), the label is kept for later and the waiting state returns.
+  const hold = () => {
+    if (pressed.textContent !== busy) { label = pressed.textContent; pressed.textContent = busy; }
+    submitButtons().forEach((button) => { if (!button.disabled) button.disabled = true; });
+  };
+  const watcher = new MutationObserver(hold);
+  watcher.observe(pressed, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true, subtree: true });
+  hold();
+  const end = setTimeout(() => release(), RESEND_MS);
+  release = () => {
+    clearTimeout(end);
+    watcher.disconnect();
+    if (label !== null) pressed.textContent = label;
+    submitButtons().forEach((button) => { button.disabled = false; });
+    sentAt = -Infinity;
+    release = () => {};
+  };
+}
+// A page the browser kept for Back starts afresh. Firefox also remembers a disabled button on a page it loads again.
+addEventListener('pageshow', () => {
+  release();
+  submitButtons().forEach((button) => { button.disabled = false; });
+});
 document.addEventListener('submit', (e) => {
   const form = e.target;
   if (!(form instanceof HTMLFormElement) || !form.matches('form[data-m4-form][method="post"]')) return;
@@ -28,6 +57,7 @@ document.addEventListener('submit', (e) => {
   if (success) Object.defineProperty(success, 'hidden', { configurable: true, get: () => true, set: () => {} });
   if (performance.now() - sentAt < RESEND_MS) return;
   sentAt = performance.now();
+  waitForServer(form.querySelector('[type="submit"]'));
   form.submit();
 });
 
